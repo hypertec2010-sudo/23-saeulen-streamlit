@@ -1,0 +1,87 @@
+CHSM v30.21ct – unnötige Watchlist-Abfragen vermeiden, 429 stoppen, Diagnose
+23.11.2026. Basis: vollständig installierte v30.21cs.
+Ergänzungspatch, kein Gesamtprojekt. Keine neuen Produkt-Abhängigkeiten.
+
+INSTALLATION
+Projekt/Daten sichern. Alle Dateien aus dem Patch unter denselben relativen
+Pfaden in den Projektordner kopieren und gemeinsam ersetzen. Das neue Modul
+modules/provider_trace.py gehört zwingend dazu. App neu starten und v30.21ct
+kontrollieren. Eine aktive Yahoo-Sperre zuerst abwarten; Neustart ist keine
+Zusicherung, dass Yahoo die Hosting-IP wieder freigegeben hat.
+
+WARUM DIESER PATCH
+Nutzerbericht: v30.21cs, Watchlist mit 19 Werten; vier nicht mehr analysiert,
+früher waren etwa 50 Werte möglich. Daraus allein lässt sich kein fester neuer
+Yahoo-Schwellenwert ableiten. Der deaktivierte Muster-Wächter erklärt dies nicht.
+Im normalen Watchlist-Pfad wurden dennoch vermeidbare Operationen gefunden:
+- Abschlussdaten wurden auch bei bereits vollständigen Info-Kennzahlen geladen.
+- Quartals-Cashflow wurde geladen, aber in der Ableitung nicht benutzt.
+- Empfehlungen wurden auch bei bereits vollständigen Analystenfeldern geladen.
+- Controller versuchte temporäre Fehler nach kurzen Pausen erneut, obwohl ein
+  bestätigter 429 eine längere Quarantäne verlangt.
+- Bei sehr kurzer Tageshistorie probierte ein roher Chart-Fallback nach 429
+  noch den zweiten Yahoo-Host; sein Aufrufer konnte danach weitere Ersatzwege
+  starten und einen nichtleeren Restdatensatz trotz erkanntem 429 zurückgeben.
+
+FACHLICH GLEICHE DATEN MIT WENIGER ZUGRIFFEN
+Die Fundamentalableitung füllt weiterhin nur fehlende Werte, überschreibt also
+keine vorhandenen Kennzahlen. Sind alle zwölf daraus ableitbaren Felder bereits
+vorhanden, entfällt jeder Abschlusszugriff. Andernfalls werden nur die benötigten
+Gruppen geladen: Income (jährlich/quartalsweise), Balance (jährlich/quartalsweise)
+oder Cashflow (jährlich). Fehlende ROE/ROA benötigen Income UND Balance.
+Der bislang unbenutzte Quartals-Cashflow-Zugriff entfällt ganz.
+Sind recommendationMean, numberOfAnalystOpinions, recommendationKey und
+ targetMeanPrice bereits vollständig, entfällt die Recommendations-Abfrage.
+Fehlende Analystenfelder werden weiterhin wie bisher ergänzt.
+Keine Score-, Stop-, CRV- oder Musterformel wird geändert; keine Daten erfunden.
+
+OFFLINE-VERGLEICH, KEIN VERSPRECHEN FÜR DEINEN KONKRETEN LAUF
+Mit 19 Testwerten und vollständig gelieferten Info-Kennzahlen/Analysten/Earnings:
+171 zentrale Provider-Operationen im bisherigen Datenladepfad, 38 im neuen;
+die resultierenden Info-Kennzahlen waren identisch. Gemessen sind load_data und
+seine Zusatzdatenableitungen. Benchmark-/Branchen-/Zusatzkurs-Abfragen kommen
+gegebenenfalls dazu. yfinance kann intern mehrere HTTP-Aufrufe je Operation
+machen. Bei unvollständigen Info-Daten ist die Einsparung kleiner.
+
+BEI RATE-LIMIT
+Nach erster bestätigter Begrenzung stoppt die aktuelle Tickergruppe. Alle nicht
+mehr angefragten Werte erhalten einen ausdrücklichen Status. Folgende Batches
+werden nicht gestartet; 429-Fälle laufen nicht durch die kurzen Retry-Runden.
+Timeouts bleiben davon getrennt. Das gilt für Vollscan und selektiven Re-Scan.
+Der rohe Chart-Fallback beendet beim ersten 429 seine Host-/Ersatzwegkette und
+setzt die gemeinsame Quarantäne; auch vorhandene wenige Kerzen verdecken die
+Begrenzung nicht mehr. Vorhandene Kühlzeit wird nicht umgangen.
+Erfolgreiche Werte bleiben Ergebnisse dieses Laufs; nicht angefragte Werte
+werden nicht mit scheinbar frischen alten Ergebnissen aufgefüllt. Selektive
+Re-Scans behalten nach bestehender Regel alte Zeilen mit ihrer alten Scan-Zeit.
+
+NEUES ABFRAGEPROTOKOLL
+Im Live-Screener der Watchlist: "Yahoo-Abfrageprotokoll · letzter Watchlist-Lauf".
+Nach einem neuen vollständigen oder selektiven Lauf aufklappen. Tabelle zeigt
+zentrale Provider-Operationen, Cachetreffer, Tickerstatus und Zeit. Download-
+Knopf: "Abfrageprotokoll herunterladen". Bei erkannter Begrenzung zeigt der
+Hinweis deren erste im Lauf protokollierte Datenstufe und Zeit.
+Bitte nach abgelaufener Sperre EINEN Lauf derselben 19 Werte starten. Falls
+das Limit wiederkommt, das JSON-Protokoll und die erste Scan-Fehlermeldung
+weitergeben; nicht sofort wiederholt starten oder den Cache leeren.
+
+Das Protokoll zählt unsere zentralen Provider-Operationen, nicht alle internen
+yfinance-HTTP-Aufrufe. Rohe Chart-HTTP-Versuche sind separat als Ereignis markiert.
+Es enthält keine API-Schlüssel, Cookies, URLs, Preise, Konten, Depotwerte oder
+rohen Fehlermeldungen. Börsenticker und Ereigniszeiten bleiben zur Zuordnung
+enthalten. Nur Sitzungsspeicher, maximal 500 Tickerprüfungen mit je 200 Ereignissen;
+bei mehr Daten wird der älteste Teil entfernt/gekürzt. Kein automatischer Upload.
+Provider-Statusprüfungen außerhalb der Tickeranalyse und andere Sitzungen sind
+nicht Teil dieses Laufprotokolls. Ein Analyse-Cachetreffer kann null neue Provider-Operationen ergeben; die
+Analyse-Cache-Markierung steht zusätzlich im JSON. Alte gespeicherte Scans
+bekommen keine rückwirkend erfundenen Protokolle.
+
+GRENZEN
+Erst nach dem Protokoll eines betroffenen echten Laufs ist dessen Auslöser
+zuordenbar. Keine garantierte Aufhebung externer IP-/Hosting-/Yahoo-Limits.
+Keine Umgehung, Proxyrotation oder aggressive Wiederholung. Die zwölf Felder
+sind: currentRatio, debtToEquity, earningsGrowth, freeCashflow, grossMargins,
+operatingCashflow, operatingMargins, profitMargins, quickRatio, returnOnAssets,
+returnOnEquity, revenueGrowth. Info-Cache/Abschluss-Cache-Zeiten aus cr/cs bleiben.
+Muster-Wächter bleibt standardmäßig vollständig aus. Deutsche Kandidatenliste
+und andere bisherige Funktionen bleiben erhalten.

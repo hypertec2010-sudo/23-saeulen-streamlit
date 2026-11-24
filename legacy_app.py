@@ -13841,6 +13841,11 @@ build_candlestick_chart = _chart_module.build_candlestick_chart
 # ---------- Data Enrichment ----------
 def extract_analyst_data(ticker_obj, info):
     info = dict(info or {})
+    # Recommendations only fill these fields; do not fetch when already present.
+    if (all(pd.notna(info.get(k)) for k in ['recommendationMean','numberOfAnalystOpinions','targetMeanPrice'])
+            and pd.notna(info.get('recommendationKey'))
+            and str(info.get('recommendationKey','')).lower() not in {'','none','nan'}):
+        return info
 
     try:
         recs = getattr(ticker_obj, "recommendations", None)
@@ -13940,31 +13945,33 @@ def extract_earnings_data(ticker_obj, info):
 
 def derive_fundamentals_from_statements(ticker_obj, info):
     info = dict(info or {})
+    # Existing values are never overwritten below; complete input needs no statements.
+    if all(pd.notna(info.get(k)) for k in ['currentRatio', 'debtToEquity', 'earningsGrowth', 'freeCashflow', 'grossMargins', 'operatingCashflow', 'operatingMargins', 'profitMargins', 'quickRatio', 'returnOnAssets', 'returnOnEquity', 'revenueGrowth']):
+        return info
 
+    _need_income_ct=any(pd.isna(info.get(k)) for k in ['profitMargins','operatingMargins','grossMargins','returnOnEquity','returnOnAssets','revenueGrowth','earningsGrowth'])
+    _need_balance_ct=any(pd.isna(info.get(k)) for k in ['currentRatio','quickRatio','debtToEquity','returnOnEquity','returnOnAssets'])
+    _need_cash_ct=any(pd.isna(info.get(k)) for k in ['freeCashflow','operatingCashflow'])
     try:
-        income = getattr(ticker_obj, "income_stmt", None)
+        income = getattr(ticker_obj, "income_stmt", None) if _need_income_ct else None
     except Exception:
         income = None
     try:
-        q_income = getattr(ticker_obj, "quarterly_income_stmt", None)
+        q_income = getattr(ticker_obj, "quarterly_income_stmt", None) if _need_income_ct else None
     except Exception:
         q_income = None
     try:
-        balance = getattr(ticker_obj, "balance_sheet", None)
+        balance = getattr(ticker_obj, "balance_sheet", None) if _need_balance_ct else None
     except Exception:
         balance = None
     try:
-        q_balance = getattr(ticker_obj, "quarterly_balance_sheet", None)
+        q_balance = getattr(ticker_obj, "quarterly_balance_sheet", None) if _need_balance_ct else None
     except Exception:
         q_balance = None
     try:
-        cashflow = getattr(ticker_obj, "cashflow", None)
+        cashflow = getattr(ticker_obj, "cashflow", None) if _need_cash_ct else None
     except Exception:
         cashflow = None
-    try:
-        q_cashflow = getattr(ticker_obj, "quarterly_cashflow", None)
-    except Exception:
-        q_cashflow = None
 
     revenue_row = first_existing_row(income, ["Total Revenue", "Operating Revenue", "Revenue"])
     op_income_row = first_existing_row(income, ["Operating Income", "EBIT", "OperatingIncome"])
@@ -20977,6 +20984,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                 _partial_batches_v3021d = _live_scan_batches.split_batches(_partial_selected_v3021d, 8)
                                 _partial_progress_v3021d = st.progress(0.0)
                                 _partial_progress_text_v3021d = st.empty()
+                                st.session_state["provider_trace_ct"] = []
                                 _partial_refresh_token_bw = f"selective-v3021d-{time.time_ns()}"
                                 for _partial_batch_no_v3021d, _partial_batch_v3021d in enumerate(_partial_batches_v3021d, start=1):
                                     _partial_batch_df_v3021d, _partial_batch_errors_v3021d = build_live_watchlist_monitor_v212(
@@ -20994,6 +21002,12 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                     _partial_errors_v3021d = _live_scan_batches.merge_frames(
                                         _partial_errors_v3021d, _partial_batch_errors_v3021d
                                     )
+                                    from modules.provider_trace import has_limit, blocked_rows
+                                    if has_limit(_partial_batch_errors_v3021d):
+                                        _tail_ct=[t for b in _partial_batches_v3021d[_partial_batch_no_v3021d:] for t in b]
+                                        _partial_errors_v3021d=_live_scan_batches.merge_frames(_partial_errors_v3021d,pd.DataFrame(blocked_rows(_tail_ct)))
+                                        _partial_progress_text_v3021d.warning('Provider-Sperre: weitere Werte nicht angefragt; keine automatischen 429-Retries.')
+                                        break
                                     _partial_done_v3021d = min(
                                         len(_partial_selected_v3021d),
                                         _partial_batch_no_v3021d * 8,
@@ -21203,6 +21217,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         return []
                                     _out = []
                                     for _, _erow in _errors.iterrows():
+                                        if bool(_erow.get("Rate-Limit",False)):
+                                            continue
                                         _txt = (
                                             str(_erow.get("Fehler") or "") + " "
                                             + str(_erow.get("Status") or "")
@@ -21235,6 +21251,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                 # Kleinere interne Batches + Pause sind absichtlich langsamer,
                                 # aber deutlich provider-freundlicher. Ein manueller Auftrag
                                 # erhält einen eigenen Token, den alle Batches teilen.
+                                st.session_state["provider_trace_ct"] = []
                                 _batch_size_v287b = 8
                                 if manual_live_run_v246:
                                     # Jeder bewusst gestartete Scan fordert frische Historien an.
@@ -21290,6 +21307,12 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         f"{len(_working_errors_v287b)} aktuell mit Fehler."
                                     )
 
+                                    from modules.provider_trace import has_limit, blocked_rows
+                                    if has_limit(_batch_errors_v287b):
+                                        _tail_ct=[t for b in _batches_v287b[_batch_no_v287b:] for t in b]
+                                        _working_errors_v287b=_live_scan_batches.merge_frames(_working_errors_v287b,pd.DataFrame(blocked_rows(_tail_ct)))
+                                        _progress_text_v2844.warning('Provider-Sperre: restliche Werte nicht angefragt. Kein weiterer Vollscan oder 429-Retry in diesem Lauf.')
+                                        break
                                     _batch_transient_v287b = _v287b_transient_tickers(_batch_errors_v287b)
                                     if len(_batch_transient_v287b) >= max(2, len(_batch_v287b) // 2):
                                         _progress_text_v2844.warning(
@@ -21306,6 +21329,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                 for _retry_round_v287b, (_retry_wait_v287b, _retry_pause_v287b) in enumerate(
                                     ((10.0, 0.8), (18.0, 1.15)), start=1
                                 ):
+                                    from modules.provider_trace import has_limit
+                                    if has_limit(_working_errors_v287b):break
                                     _retry_tickers_v287b = _v287b_transient_tickers(_working_errors_v287b)
                                     if not _retry_tickers_v287b:
                                         break
@@ -21334,6 +21359,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                             _retry_errors_v287b,
                                             _retry_success_v287b,
                                         )
+                                        if has_limit(_retry_errors_v287b):break
                                         time.sleep(0.8)
 
                                 # Controller-Sicherheitsnetz: Jeder ausgewaehlte Ticker muss
@@ -21602,6 +21628,9 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                             _v301a_persist_name_registry()
                     except Exception:
                         pass
+
+                    from modules.provider_trace import render as _render_trace_ct
+                    _render_trace_ct(st)
 
                     # Fehler gehoeren zum AKTUELLEN Vollscan und werden immer sichtbar
                     # ausgewiesen. Alte Ergebniszeilen werden fuer diese Ticker nicht

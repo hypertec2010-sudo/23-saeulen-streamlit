@@ -1,0 +1,16 @@
+CHSM v30.21ct, 23.11.2026. Basis v30.21cs.
+Watchlist-Last: vorhandene Kennzahlen nicht nochmals über Abschlüsse ergänzen;
+nur fehlende Daten-Gruppen anfordern, unbenutzten Quartals-Cashflow entfernen;
+komplette Analystendaten ohne Recommendations-Abfrage erhalten.
+Voll-/Selektivscan nach erstem 429 stoppen, restliche Werte ausdrücklich nicht
+angefragt; keine kurzen 429-Retries. Roher Chart-Fallback stoppt nach erstem
+429 statt zweiten Host/Ersatzwege zu probieren oder Restdaten als Erfolg zu
+veröffentlichen. Gemeinsame Quarantäne bleibt aktiv.
+Datensparsames pro-Sitzung-Abfrageprotokoll im Live-Screener mit JSON-Download,
+Cache-/Operationenzählern und erster erkannter Begrenzung. Keine Quote/URL/
+Cookies/Schlüssel/Kontodaten im Protokoll. Ticker-/Zeitzuordnung bleibt enthalten.
+Offline-Beispiel 19 vollständig versorgte Testwerte: Datenladepfad 171 -> 38
+Provider-Operationen, gleiche Kennzahlen. Kein garantierter Wert für echte Scans.
+Keine fachlichen Score-/Stop-/Musteränderungen, keine externe Limitgarantie.
+Muster-Wächter weiterhin standardmäßig aus. Nächster Diagnosebedarf bei erneutem
+Fehler: ein echter Lauf nach Cooldown, JSON-Protokoll plus erste Fehlermeldung.

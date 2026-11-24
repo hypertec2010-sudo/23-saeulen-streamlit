@@ -1,0 +1,3 @@
+chsm_cs: 19 cold-load ticker data pipelines, all fillable fields supplied by info: 171 central provider operations
+chsm_ct: 19 cold-load ticker data pipelines, all fillable fields supplied by info: 38 central provider operations
+Derived info outputs identical. Benchmarks, quote fallbacks and internal yfinance HTTP calls are outside this measured sub-pipeline.

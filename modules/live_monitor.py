@@ -2498,7 +2498,11 @@ def build_live_watchlist_monitor_v212(tickers, *, style_name="Ausgewogen", max_i
             selected = unique[:max(0, int(max_items))]
         except (TypeError, ValueError):
             selected = unique
-    for ticker in selected:
+    from modules import provider_trace as _trace_ct
+    for _index_ct,ticker in enumerate(selected):
+        _trace_scope_ct=_trace_ct.capture(ticker)
+        _trace_record_ct=_trace_scope_ct.__enter__()
+        _stop_ct=False
         try:
             # v24.0: Die Kernanalyse kennt aktuell nur Swing/Langfrist als stabile
             # Horizon-Werte. v23.9 uebergab hier "Kurzfrist (1-7 Tage)" und
@@ -2534,6 +2538,8 @@ def build_live_watchlist_monitor_v212(tickers, *, style_name="Ausgewogen", max_i
                     result = _shared_signal_builder(dict(result or {})) or result
                 except Exception:
                     pass
+            _trace_record_ct["analysis_cache_hit"]=bool((result.get("history_metadata") or {}).get("analysis_cache_hit"))
+            _trace_record_ct["status"]="ok"
             decision = build_professional_radar_decision_v18(result, style_name)
             rows.append(_v212_monitor_status_from_decision(result, decision, style_name=style_name, watchlist_meta=meta_by_ticker.get(ticker, {}), live_horizon=live_horizon))
         except Exception as exc:
@@ -2542,12 +2548,21 @@ def build_live_watchlist_monitor_v212(tickers, *, style_name="Ausgewogen", max_i
             _is_rate_limit = any(token in _err_lower for token in (
                 "too many requests", "rate limit", "rate-limited", "ratelimit", "http 429", "status code 429"
             ))
+            _stop_ct=_is_rate_limit or type(exc).__name__ in {"MarketDataRateLimitError","ProviderCoolingDownError"}
+            _trace_record_ct["status"]="rate_limited" if _stop_ct else "error"
             errors.append({
                 "Ticker": ticker,
                 "Fehler": _err_text,
-                "Status": "Temporär ausstehend (Rate-Limit)" if _is_rate_limit else "Nicht analysierbar",
+                "Status": "Provider begrenzt · Lauf gestoppt" if _stop_ct else "Nicht analysierbar",
                 "Temporär": bool(_is_rate_limit),
+                "Rate-Limit": bool(_stop_ct),
             })
+        finally:
+            _trace_scope_ct.__exit__(None,None,None)
+            _trace_ct.append_session(st,_trace_record_ct)
+        if _stop_ct:
+            errors.extend(_trace_ct.blocked_rows(selected[_index_ct+1:]))
+            break
         # v28.7b: Kleine Pause zwischen Titeln reduziert Burst-Last bei Yahoo.
         try:
             _pause_v287b = max(0.0, float(per_ticker_pause_seconds or 0.0))

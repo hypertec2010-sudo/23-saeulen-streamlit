@@ -2,6 +2,7 @@
 from copy import deepcopy
 from threading import RLock
 import time
+from modules.provider_trace import phase, note
 
 INFO_TTL=15*60
 SUPPLEMENT_TTL=60*60
@@ -18,15 +19,18 @@ class SupplementalCache:
         with self.lock:
             hit=self.values.get(key)
             now=time.time()
-            if hit and 0<=now-hit[0]<ttl:return hit[0],hit[1]
-            self.provider._pace_request()
-            try:value=loader()
-            except Exception as exc:
-                if self.provider.is_rate_limit_error(exc):
-                    from modules.provider_manager import MarketDataRateLimitError
-                    self.provider.mark_rate_limited(key[0],source='Zusatzdaten')
-                    raise MarketDataRateLimitError(str(exc)) from exc
-                raise
+            if hit and 0<=now-hit[0]<ttl:
+                note('cache',symbol=key[0],operation=key[1])
+                return hit[0],hit[1]
+            with phase(key[0],key[1]):
+                self.provider._pace_request()
+                try:value=loader()
+                except Exception as exc:
+                    if self.provider.is_rate_limit_error(exc):
+                        from modules.provider_manager import MarketDataRateLimitError
+                        self.provider.mark_rate_limited(key[0],source='Zusatzdaten')
+                        raise MarketDataRateLimitError(str(exc)) from exc
+                    raise
             stamp=time.time();self.values[key]=(stamp,value)
             if len(self.values)>1000:
                 oldest=min(self.values,key=lambda k:self.values[k][0]);self.values.pop(oldest,None)

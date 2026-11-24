@@ -1,0 +1,35 @@
+CHSM v30.21ct, 23.11.2026
+Python 3.12, Pandas 2.2.3, pytest 8.4.2, Streamlit 1.56.0.
+Vollsuite: 827 bestanden, 1 explizit ausgenommen.
+python3 -m pytest -q --deselect=tests/test_source_guards.py::test_release_contains_ci_and_refresh_guards
+Die erwartete .github/workflows/quality.yml fehlt bereits im Ausgangsprojekt.
+Diese bekannte Ausnahme ist kein bestandener Deployment-/CI-Nachweis.
+
+23 neue gezielte Fälle:
+python3 -m pytest -q tests/test_watchlist_pressure_ct.py
+45 gezielte Fälle mit Pandas 3.0.2 erfolgreich:
+python3 -m pytest -q tests/test_watchlist_pressure_ct.py tests/test_provider_pressure_cr.py tests/test_history_refresh.py
+Regressionsskript: ALLE PRUEFUNGEN ERFOLGREICH.
+
+Nachweise: zwölf mögliche fehlende Kennzahlen einzeln und vollständige Inputs
+gegen gleichwertige unbedingte Ableitung geprüft; alle Werte unverändert.
+Nur benötigte Abschluss-Gruppen geladen, kein unbenutzter Quartals-Cashflow.
+Komplette Analystenfelder ohne Recommendations-Aufruf. Echte Provider-Fassade
+mit Cache-/Request-/429-Ereignissen und ohne Rohfehlermeldungen im Protokoll.
+Erster 429 im Live-Monitor stoppt folgende Ticker; vollständige Statusliste.
+Tatsächliche AST-extrahierte Controller-Schleifen für Vollscan, selektiven Scan
+und Retry ausgeführt: kein Folgebatch/429-Retry. Echte Streamlit-Diagnoseansicht
+mit Download-Steuerelement. Roher Chart-Fallback probiert nach 429 nicht den
+zweiten Host; sein Aufrufer unterdrückt 429 auch bei nichtleeren Restdaten nicht.
+
+Separater Offline-Vergleich der tatsächlichen Legacy-Datenladefunktionen aus
+cs und ct mit 19 vollständig versorgten Testtickern: 171 -> 38 zentrale Provider-
+Operationen, identische Info-Kennzahlen (Provenienzzeiten ausgenommen).
+Der Nachweis umfasst load_data und dessen Ableitungen; Benchmarks, Branchen,
+Zusatzkurse und interne yfinance-HTTP-Arbeit sind nicht enthalten. Das beigefügte
+Skript benötigt beide Quellstände unter chsm_cs und chsm_ct sowie deren Python-
+Abhängigkeiten. Es ist ein Prüfwerkzeug, kein Bestandteil des App-Starts.
+Erfolgreicher Vergleich mit Fake-Provider und gesperrtem Requests-Netzwerkpfad.
+Keine Provokation von Yahoo-Limits als Belastungstest; kein Nachweis des konkreten
+Nutzer-429 ohne dessen Laufprotokoll. Keine externe IP-/Provider-Limitgarantie.
+Syntax, SHA256 und ZIP-CRC geprüft; übrige Python-Dateien gegenüber cs unverändert.

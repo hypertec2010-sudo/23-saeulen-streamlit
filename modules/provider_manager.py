@@ -21,6 +21,7 @@ import pandas as pd
 import requests
 
 from modules.ticker_resolver import resolve_ticker
+from modules.provider_trace import traced, note
 
 
 # Request-local refresh intent: never a global cache flush or a quarantine bypass.
@@ -211,6 +212,7 @@ def _raw_yahoo_chart_history(symbol: str, **kwargs) -> pd.DataFrame:
     for host in ("query2.finance.yahoo.com", "query1.finance.yahoo.com"):
         url = f"https://{host}/v8/finance/chart/{symbol}"
         try:
+            note("raw_http",symbol=symbol,operation="chart_endpoint")
             response = requests.get(url, params=params, headers=headers, timeout=12)
             if response.status_code == 429:
                 raise MarketDataRateLimitError("Yahoo chart endpoint HTTP 429")
@@ -252,9 +254,8 @@ def _raw_yahoo_chart_history(symbol: str, **kwargs) -> pd.DataFrame:
                     frame["Close"] = adj_close
             frame = frame.dropna(subset=["Close"]).sort_index()
             return frame
-        except MarketDataRateLimitError as exc:
-            last_exc = exc
-            continue
+        except MarketDataRateLimitError:
+            raise
         except Exception as exc:
             last_exc = exc
             continue
@@ -334,6 +335,7 @@ class MarketDataProvider:
     def ensure_available(self, *, allow_probe: bool = False) -> None:
         state = self.quarantine_state()
         if state.active and not allow_probe:
+            note("blocked")
             minutes = max(1, int((state.remaining_seconds + 59) // 60))
             raise ProviderCoolingDownError(
                 f"Yahoo Provider-Cooldown aktiv; noch ca. {minutes} Min. Keine neue Provider-Abfrage gestartet."
@@ -349,6 +351,7 @@ class MarketDataProvider:
             if wait_for > 0:
                 time.sleep(min(wait_for, 12.0))
             self._last_request_at = time.monotonic()
+        note("request")
 
     def _note_rate_limit(self, attempt: int = 0) -> None:
         # Short exponential cooldown. The scanner retries only the affected ticker;
@@ -382,6 +385,7 @@ class MarketDataProvider:
         with self._health_lock:
             self._health_cache = result
         self._note_rate_limit(2)
+        note("rate_limited",symbol=symbol)
         self._set_quarantine(reason=f"{source}: Yahoo Rate-Limit")
         return result
 
@@ -672,6 +676,7 @@ class MarketDataProvider:
         }
         return out
 
+    @traced("history_light")
     def get_history_light(self, symbol: str, **kwargs) -> pd.DataFrame:
         """One-request history path for broad discovery scans.
 
@@ -692,6 +697,7 @@ class MarketDataProvider:
             request_kwargs["start"] = resolution.history_start
         cached = self._history_cache_get(resolved, request_kwargs)
         if cached is not None:
+            note("cache",symbol=clean,operation="history_light")
             self._record(clean, "history_light", True, f"cache; provider_symbol={resolved}; rows={len(cached)}")
             return cached
         try:
@@ -712,6 +718,7 @@ class MarketDataProvider:
             self._record(clean, "history_light", False, str(exc))
             raise MarketDataError(str(exc)) from exc
 
+    @traced("history")
     def get_history(self, symbol: str, **kwargs) -> pd.DataFrame:
         self.ensure_available()
         clean = self.normalize_symbol(symbol)
@@ -731,6 +738,7 @@ class MarketDataProvider:
 
         cached = self._history_cache_get(resolved, request_kwargs)
         if cached is not None:
+            note("cache",symbol=clean,operation="history")
             self._record(clean, "history", True, f"cache; provider_symbol={resolved}; rows={len(cached)}; start={resolution.history_start or '-'}")
             return cached
 
@@ -763,7 +771,8 @@ class MarketDataProvider:
                     if len(raw) > len(frame):
                         frame = raw
                 except MarketDataRateLimitError as exc:
-                    last_rate_exc = exc
+                    self.mark_rate_limited(clean,source="Kursdaten-Fallback")
+                    raise
                 except Exception:
                     pass
 

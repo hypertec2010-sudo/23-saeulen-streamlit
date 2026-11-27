@@ -451,6 +451,8 @@ def postprocess_asset_mode_v1534(result, ticker=None, requested="Auto"):
 
 def analyze_stock(ticker, horizon, depot, risk_pct, override, buy_in_override, smart_money_default, strict_mode):
     """Zentrale Analyse über Facade und den ausgelagerten v28.3 Legacy-Core."""
+    if getattr(_core_analyze_stock,"__globals__",{}).get("DATA_INPUT_POLICY") != "provider_load_v30.21cu":
+        raise RuntimeError("Analyse-Update unvollständig: analysis_core.py und legacy_app.py aus v30.21cu gemeinsam installieren und App neu starten.")
     _legacy_analysis_core.configure_context(globals())
     result = _analysis_engine.analyze_stock(
         ticker=ticker,
@@ -14159,6 +14161,8 @@ def load_intraday_hourly_data(ticker):
 
 @st.cache_data(ttl=120, show_spinner=False)
 def load_data(ticker):
+    from modules.provider_trace import note
+    note("loader",symbol=ticker,operation="legacy_fallback_v30.21cu")
     # v28.4.5a: Haupt-Historie und Info-Zugriff laufen zentral ueber den
     # Provider Manager. Die bestehende Fundamentalableitung bekommt weiterhin
     # das native yfinance-Tickerobjekt und bleibt fachlich unveraendert.
@@ -21293,7 +21297,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         _batch_success_v287b,
                                     )
                                     _accounted_v287b = set(
-                                        _live_scan_batches.completed_tickers(
+                                        _live_scan_batches.accounted_tickers(
                                             _working_live_df_v287b, _working_errors_v287b
                                         )
                                     )
@@ -21366,7 +21370,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                 # entweder eine aktuelle Ergebniszeile ODER einen aktuellen
                                 # Fehlerstatus dieses Laufs besitzen. Sonst kein Commit.
                                 _accounted_final_v287b = set(
-                                    _live_scan_batches.completed_tickers(
+                                    _live_scan_batches.accounted_tickers(
                                         _working_live_df_v287b, _working_errors_v287b
                                     )
                                 )
@@ -21387,7 +21391,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         _working_errors_v287b, _controller_errors_v287b
                                     )
 
-                                _completed_final_v287b = _live_scan_batches.completed_tickers(
+                                _completed_final_v287b = _live_scan_batches.accounted_tickers(
                                     _working_live_df_v287b, _working_errors_v287b
                                 )
                                 if len(set(_completed_final_v287b)) < len(scan_tickers_v2844):

@@ -1,0 +1,84 @@
+CHSM v30.21cu – Hauptpfad entlasten und originale Providerfehler erhalten
+27.11.2026. Basis: vollständig installierte v30.21ct.
+Ergänzungspatch, kein Gesamtprojekt; keine neue Paket-Abhängigkeit.
+
+BEFUND AUS DEM NUTZERPROTOKOLL
+27.11.2026, 11:52:41 bis 11:54:39 UTC: 15 Aktien erfolgreich, dann SMSN.
+Die erste erkannte Begrenzung steht bei SMSN, operation=history, unmittelbar
+nach raw_http/chart_endpoint am 11:54:39 UTC (12:54:39 Uhr deutscher Zeit).
+Davor drei History-Versuche ohne Fortschritt; danach keine Anfragen für
+SNDK/STX/TSM. Das belegt den Abbruchpfad, aber keinen festen allgemeinen
+Yahoo-Grenzwert nach 15 oder 19 Aktien.
+Das Protokoll enthielt außerdem noch quarterly_cashflow für alle erfolgreichen
+Werte. Dieser unbenutzte Zugriff war im ct-Legacypfad bereits entfernt. Die
+normale Fassade bevorzugt jedoch analysis_core.py: Dort waren die Änderungen
+noch nicht übernommen. Das war eine Lücke in ct, keine belegte fehlerhafte
+Installation durch den Nutzer. Bisherige isolierte Loader-Tests erfassten den
+bevorzugten normalen Hauptpfad nicht ausreichend.
+
+INSTALLATION – DATEIEN GEMEINSAM ERSETZEN
+Vorhandenes Sitzungsprotokoll bei Bedarf zuerst herunterladen; Neustart kann es
+verlieren. Kein zusätzlicher Scan nur zur Sicherung nötig.
+Projekt/Daten sichern. VERSION.txt, legacy_app.py, analysis_core.py,
+modules/provider_manager.py und modules/live_scan_batches.py unter denselben
+relativen Pfaden aus diesem Patch gemeinsam ersetzen. Die mitgelieferten Tests
+sind Prüfmaterial und werden nicht durch den App-Start ausgeführt.
+App neu starten, Version v30.21cu kontrollieren. Die aktualisierte Legacy-Fassade
+prüft die Hauptpfad-Kennung; ein alter analysis_core kann nicht still weiter
+mit der früheren Datenbeschaffung laufen. Bei Mischinstallation erscheint ein
+klarer Fehler vor Beginn der Analyse. Der Neustart hebt keine Yahoo-Sperre auf.
+
+1. DATENLADEPFAD JETZT AUCH IM HAUPTMODUL OPTIMIERT
+Die getesteten ct-Einsparungen für Abschluss-/Analystendaten gelten jetzt auch
+für die tatsächliche normale Analyse aus analysis_core.py. Vorhandene Kennzahlen
+werden nicht überschrieben. Sind alle zwölf daraus ableitbaren Info-Felder
+vorhanden, keine Abschlussabfrage. Sonst nur die benötigten Gruppen:
+Income (Jahr/Quartal), Balance (Jahr/Quartal), Cashflow (Jahr). Fehlendes ROE/ROA
+benötigt Income und Balance. Unbenutzter Quartals-Cashflow entfällt ganz.
+Vollständige Analystenfelder benötigen keine Recommendations-Abfrage.
+Ein nach nativem Hilfsaufruf intern abgefangener 429 wird vor Veröffentlichung
+am gemeinsamen Providerzustand erkannt; kein scheinbar voller neuer Analysewert.
+Haupt- und Ersatzpfad behalten dieselben Ableitungsformeln. Beide Funktionen
+werden jetzt gemeinsam auf Gleichstand geprüft. Ein neuer Integrationstest
+führt die tatsächliche Analyse-Fassade, den normalen Core und seinen echten
+Loader mit einem Testprovider aus; der Legacy-Fallback ist dabei verboten.
+Im vollständig versorgten Testfall nur History+Info, keine Abschluss-/Recommendations-
+Zugriffe. Das ist keine garantierte Anfragemenge für unvollständige echte Daten.
+
+2. SMSN-VERGLEICHBARE LEER-ANTWORTEN NICHT DREIMAL GLEICH ANFRAGEN
+Ein identischer History-Aufruf wird bei leerer Antwort nicht mehr dreimal
+sofort wiederholt. Ein Versuch, danach die bestehenden begrenzten Recovery-
+Wege. Sinnvolle Recovery für junge/recycelte Listings bleibt erhalten.
+Ein bestätigter 429 stoppt die Kette weiterhin sofort. Keine Ticker-Umdeutung,
+keine automatische Sperrliste, keine Umstellung von SMSN auf eine andere
+Notierung. Die konkrete Eignung des Symbols ist damit noch nicht bewiesen.
+
+3. ECHTE FEHLERMELDUNG NICHT DURCH CONTROLLER-MELDUNG ÜBERSCHREIBEN
+Der gemeldete SMSN/SNDK/STX/TSM-Tabellenzustand wurde reproduziert. Der tatsächliche
+SMSN-429 war Temporär=True. Eine alte Checkpoint-Hilfsfunktion zählte ihn deswegen
+nicht als abgeschlossen; die finale atomare Statusprüfung ersetzte ihn dann
+fälschlich durch "Scan-Controller erhielt weder Ergebnis noch Fehlerstatus."
+Neue accounted_tickers-Funktion zählt für Fortschritt und endgültige Buchführung
+jeden vorhandenen Ergebnis-/Fehlerstatus. Echte 429- und Timeout-Texte bleiben
+sichtbar. Fehler werden nicht als erfolgreiche Aktienanalysen gewertet.
+Checkpoint-/Resume-Regel completed_tickers bleibt unverändert. Nur wirklich
+fehlende Ergebnis-/Fehlerzeilen erhalten weiterhin die Controller-Warnung.
+Keine rückwirkende Umdeutung alter generischer Fehler ohne Beleg.
+
+NÄCHSTER KONTROLLSCHRITT
+Nach abgelaufener Sperre zunächst selektiv nur SNDK, STX und TSM aktualisieren,
+SMSN vorerst nicht erneut anfragen. Diese drei wurden im gezeigten Lauf nicht
+getestet. Kein wiederholter kompletter Watchlistlauf und kein Cache-Leeren als
+Sperrumgehung. Falls erneut ein 429 kommt: vorhandenes Abfrageprotokoll sichern.
+Die Untersuchung des Symbols SMSN separat fortsetzen, ohne ungefragt Börse,
+Währung oder Wertpapier zu wechseln. Das normale Hauptpfad-Protokoll enthält
+neu das Ereignis loader/analysis_core_v30.21cu; der Ersatzpfad ist entsprechend
+legacy_fallback_v30.21cu markiert. DATA_INPUT_POLICY kennzeichnet die Verdrahtung.
+
+GRENZEN
+Der Yahoo-/Hosting-/IP-Grund der konkreten rohen 429-Antwort ist durch das
+Protokoll nicht erklärt. Eine grundsätzlich verschärfte Yahoo-Quote ist damit
+nicht bewiesen. Keine Zusicherung, alle externen Limits zu verhindern.
+Bewertung, Stops, CRV und Musterformeln unverändert. Info-Felder bleiben bei
+Datenmangel fehlend; keine Kennzahlen erfunden. Muster-Wächter bleibt standardmäßig
+aus. Die deutsche Kandidatenliste und bisherigen Provider-Schutzregeln bleiben.

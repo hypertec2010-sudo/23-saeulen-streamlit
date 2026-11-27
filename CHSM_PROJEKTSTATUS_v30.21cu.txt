@@ -1,0 +1,15 @@
+CHSM v30.21cu, 27.11.2026. Basis v30.21ct.
+Nutzerprotokoll bestätigt ersten 429 bei SMSN im rohen History-/Chart-Fallback;
+SNDK/STX/TSM danach nicht angefragt. Vorherige 15 Aktien erfolgreich.
+Quartals-Cashflow im Protokoll bewies weiterhin alten Hauptpfad: ct optimierte
+nur den Legacy-Fallback. Jetzt gleiche bedarfsgesteuerte Abschluss-/Analysten-
+Beschaffung auch in analysis_core.py, reale Facade->Core->Loader-Integration
+geprüft. Laufzeitkennung verhindert alten Core unter neuem Legacy-Wrapper.
+Keine drei identischen History-Versuche mehr bei leerer Antwort. Recovery und
+429-Quarantäne bleiben. SMSN-Originalfehler wurde durch temporäre Checkpoint-
+Semantik von der finalen Buchführung überschrieben; getrennte accounted_tickers
+verhindert dies für 429 und Timeouts. Fehler bleiben Fehler, Resume unverändert.
+Alle fünf Produktdateien gemeinsam ersetzen, Neustart. Nächster Kontrolllauf
+nach Sperre nur SNDK/STX/TSM selektiv, SMSN separat und ohne automatische
+Ticker-/Notierungsumstellung. Kein Beweis für feste externe Yahoo-Abfragegrenze.
+Muster-Wächter weiterhin aus, Score-/Stop-/Musterformeln unverändert.

@@ -115,6 +115,17 @@ def completed_tickers(live_df: Any, live_errors: Any) -> tuple[str, ...]:
     return tuple(ordered)
 
 
+def accounted_tickers(live_df: Any, live_errors: Any) -> tuple[str, ...]:
+    """Current-run accounting includes every explicit error, even retryable ones.
+
+    This is not checkpoint success: a 429/timeout remains an error. Keep the
+    original completed_tickers resume policy separate so final bookkeeping
+    cannot overwrite a real provider failure with a fabricated missing status.
+    """
+    errors = live_errors if isinstance(live_errors, pd.DataFrame) else pd.DataFrame(live_errors or [])
+    return completed_tickers(live_df, errors.drop(columns=["Temporär"], errors="ignore"))
+
+
 def merge_frames(*frames: Any) -> pd.DataFrame:
     valid = [frame.copy() for frame in frames if isinstance(frame, pd.DataFrame) and not frame.empty]
     if not valid:

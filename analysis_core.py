@@ -41,6 +41,8 @@ from modules.provider_manager import (
     get_market_data_provider,
 )
 
+DATA_INPUT_POLICY = "provider_load_v30.21cu"
+
 _market_provider = get_market_data_provider()
 
 from logging_utils import (
@@ -2171,6 +2173,11 @@ def build_candlestick_chart(chart_df, ticker, ccy):
 
 def extract_analyst_data(ticker_obj, info):
     info = dict(info or {})
+    # Recommendations only fill these fields; do not fetch when already present.
+    if (all(pd.notna(info.get(k)) for k in ['recommendationMean','numberOfAnalystOpinions','targetMeanPrice'])
+            and pd.notna(info.get('recommendationKey'))
+            and str(info.get('recommendationKey','')).lower() not in {'','none','nan'}):
+        return info
 
     try:
         recs = getattr(ticker_obj, "recommendations", None)
@@ -2268,31 +2275,33 @@ def extract_earnings_data(ticker_obj, info):
 
 def derive_fundamentals_from_statements(ticker_obj, info):
     info = dict(info or {})
+    # Existing values are never overwritten below; complete input needs no statements.
+    if all(pd.notna(info.get(k)) for k in ['currentRatio', 'debtToEquity', 'earningsGrowth', 'freeCashflow', 'grossMargins', 'operatingCashflow', 'operatingMargins', 'profitMargins', 'quickRatio', 'returnOnAssets', 'returnOnEquity', 'revenueGrowth']):
+        return info
 
+    _need_income_ct=any(pd.isna(info.get(k)) for k in ['profitMargins','operatingMargins','grossMargins','returnOnEquity','returnOnAssets','revenueGrowth','earningsGrowth'])
+    _need_balance_ct=any(pd.isna(info.get(k)) for k in ['currentRatio','quickRatio','debtToEquity','returnOnEquity','returnOnAssets'])
+    _need_cash_ct=any(pd.isna(info.get(k)) for k in ['freeCashflow','operatingCashflow'])
     try:
-        income = getattr(ticker_obj, "income_stmt", None)
+        income = getattr(ticker_obj, "income_stmt", None) if _need_income_ct else None
     except Exception:
         income = None
     try:
-        q_income = getattr(ticker_obj, "quarterly_income_stmt", None)
+        q_income = getattr(ticker_obj, "quarterly_income_stmt", None) if _need_income_ct else None
     except Exception:
         q_income = None
     try:
-        balance = getattr(ticker_obj, "balance_sheet", None)
+        balance = getattr(ticker_obj, "balance_sheet", None) if _need_balance_ct else None
     except Exception:
         balance = None
     try:
-        q_balance = getattr(ticker_obj, "quarterly_balance_sheet", None)
+        q_balance = getattr(ticker_obj, "quarterly_balance_sheet", None) if _need_balance_ct else None
     except Exception:
         q_balance = None
     try:
-        cashflow = getattr(ticker_obj, "cashflow", None)
+        cashflow = getattr(ticker_obj, "cashflow", None) if _need_cash_ct else None
     except Exception:
         cashflow = None
-    try:
-        q_cashflow = getattr(ticker_obj, "quarterly_cashflow", None)
-    except Exception:
-        q_cashflow = None
 
     revenue_row = first_existing_row(income, ["Total Revenue", "Operating Revenue", "Revenue"])
     op_income_row = first_existing_row(income, ["Operating Income", "EBIT", "OperatingIncome"])
@@ -2435,6 +2444,8 @@ def build_company_summary(info, ticker):
     return "Keine Unternehmensbeschreibung verfügbar."
 
 def load_data(ticker):
+    from modules.provider_trace import note
+    note("loader",symbol=ticker,operation="analysis_core_v30.21cu")
     # v30.21s: all central analysis starts behind the shared Yahoo quarantine.
     # During an active provider cooldown this raises before any network request.
     _market_provider.ensure_available()
@@ -2457,6 +2468,10 @@ def load_data(ticker):
             _market_provider.mark_rate_limited(ticker, source="Zentrale Analyse")
             raise MarketDataRateLimitError(str(exc)) from exc
         raise
+
+    _market_provider.ensure_available()
+    info["_chsm_supplemental_oldest_at"] = getattr(t,"supplemental_oldest_at",None)
+    info["_chsm_data_loader"] = DATA_INPUT_POLICY
 
     try:
         info["_fund_fields_loaded"] = int(sum(pd.notna(normalize_missing(info.get(k))) for k in [

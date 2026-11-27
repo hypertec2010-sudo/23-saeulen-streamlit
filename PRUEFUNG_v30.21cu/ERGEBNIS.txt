@@ -1,0 +1,36 @@
+CHSM v30.21cu, 27.11.2026
+Python 3.12, Pandas 2.2.3, pytest 8.4.2, Streamlit 1.56.0.
+Vollsuite: 840 bestanden, 1 explizit ausgenommen.
+python3 -m pytest -q --deselect=tests/test_source_guards.py::test_release_contains_ci_and_refresh_guards
+Die erwartete .github/workflows/quality.yml fehlt bereits im Ausgangsprojekt.
+Diese bekannte Ausnahme ist kein bestandener Deployment-/CI-Nachweis.
+
+47 gezielte Fälle, davon 13 neue:
+python3 -m pytest -q tests/test_scan_accounting_cu.py tests/test_watchlist_pressure_ct.py tests/test_history_refresh.py tests/test_live_scan_batches.py
+Dieselben 47 Fälle mit Pandas 3.0.2 erfolgreich.
+Regressionsskript: ALLE PRUEFUNGEN ERFOLGREICH.
+Normale Streamlit-Warnungen ohne App-Sitzung bleiben im Protokoll sichtbar.
+
+Neu geprüft: SMSN-429 plus SNDK/STX/TSM als nicht angefragt reproduziert die
+alte fehlende SMSN-Statuszählung. Neue Laufbuchführung erhält Originalfehler;
+keine Mutation von Fehlerflags und kein Umdeuten in Analyseerfolg. Temporäre,
+permanente, fehlende/NaN-Flags, unveränderte Checkpoint-Semantik. Tatsächlichen
+finalen Controllerblock ausgeführt, Original-429 und Timeout bleiben sichtbar,
+Status-/Scan-Metadaten vollständig ohne erfundene erfolgreiche Aktienzeilen.
+Echter Live-Monitor stoppt nach erstem 429 und behält alle Fehlerstatus.
+
+Entscheidender neuer Hauptpfad-Integrationstest: tatsächliche Analyse-Fassade
+ruft normalen Core mit dessen echtem load_data und injiziertem Provider auf;
+Legacy-Fallback ist verboten. Vollständiger Info-Testfall: nur History+Info,
+keine Abschluss-/Recommendations-Aufrufe; Loader-Ereignis weist normalen Pfad
+nach. Gleichstand der bedarfsgesteuerten Funktionen zwischen Core und Legacy
+geprüft. Legacy-Fassade verweigert einen alten Core ohne DATA_INPUT_POLICY,
+bevor eine Analyse gestartet wird. Leere History löst nicht drei identische
+Versuche aus; erfolgreiche vorhandene Raw-Recovery bleibt erhalten.
+Bisherige zwölf Fehlfeld-/Kennzahlgleichheitsfälle aus ct laufen mit.
+
+Keine Live-Provokation von Yahoo-Limits. Nutzerprotokoll zeigt den ersten
+beobachteten 429 im rohen SMSN-Chart-Fallback, aber nicht den externen IP-/
+Hosting-Grund. Keine empirische Handels-/Trefferquotenprüfung und keine externe
+Limitgarantie. Syntax, SHA256 und ZIP-CRC geprüft; übrige Python-Dateien
+gegenüber ct unverändert.

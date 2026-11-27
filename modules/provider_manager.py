@@ -745,20 +745,14 @@ class MarketDataProvider:
         try:
             frame = pd.DataFrame()
             last_rate_exc = None
-            # Controlled retry: enough to survive a short Yahoo throttle without
-            # blocking a whole watchlist scan for minutes.
-            for attempt in range(3):
-                try:
-                    self._pace_request()
-                    frame = self._clean_history_frame(self.primary.history(resolved, **request_kwargs))
-                    if not frame.empty:
-                        break
-                except MarketDataRateLimitError as exc:
-                    last_rate_exc = exc
-                    # v30.21s: a confirmed 429 quarantines Yahoo immediately.
-                    # Do not spend two more retries on the same blocked Cloud IP.
-                    self.mark_rate_limited(clean, source="Kursdaten")
-                    raise
+            # An empty response is not a reason for three immediate identical
+            # history requests. Try once, then the bounded recovery paths below.
+            try:
+                self._pace_request()
+                frame = self._clean_history_frame(self.primary.history(resolved, **request_kwargs))
+            except MarketDataRateLimitError as exc:
+                self.mark_rate_limited(clean, source="Kursdaten")
+                raise
 
             is_daily = str(request_kwargs.get("interval") or "1d").lower() in {"1d", "1day", "day"}
 

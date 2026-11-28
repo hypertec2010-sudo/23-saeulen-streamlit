@@ -1,0 +1,14 @@
+Python 3.12 / Pandas 2.2.3: 872 Tests bestanden, 1 bekannte Ausnahme.
+63 gezielte Tests bestanden. Pandas 3.0.2: 76 Tests bestanden.
+Regressionsskript erfolgreich. Kein Live-Provider-Aufruf zur Verifikation.
+Die Ausnahme tests/test_source_guards.py::test_release_contains_ci_and_refresh_guards
+betrifft die schon im Ausgangsprojekt fehlende .github/workflows/quality.yml.
+Sie ist kein bestandener CI-/Deploymentnachweis.
+
+Neue Nachweise: tatsächlicher Fibonacci-Adapter und gemeinsamer Analysepfad,
+Kanalbeschriftung anhand der tatsächlichen Chart-Funktionen, beide Swing-
+Richtungen, zeitliche Belegverfügbarkeit, laufende Kerzen, gebrochener Ursprung,
+fehlende Daten, geschlossene Gaps, begrenzte Gruppenbreite, keine Mehrfach-
+zählung derselben Familie, Snapshot-Roundtrip, veraltete Daten, Plotly-Bänder
+und UI-Einzelbelege. Geänderte bestehende Spaltenprüfung berücksichtigt die
+neue Fokus-Spalte. Keine Aussage zur empirischen Profitabilität.

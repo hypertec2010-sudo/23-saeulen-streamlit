@@ -1,7 +1,8 @@
-Basis v30.21cu:
-34bd0c00bdbbd8354e849c253be71de89aa672cbf8e31271d5a2ee51f52f30e1  VERSION.txt
-0bfad18d96c7fe81c7aa109de6fdbef88aa4392b7dca9f8c578154564db28f27  legacy_app.py
-84fa123d346dc022105cde6fd6d53e79368a7a7ec4c66d37c7d937a348190901  modules/provider_manager.py
-NEU  modules/failed_scan_ui.py
-NEU  tests/test_failed_scan_selection_cv.py
-dfb0ddc25805d301db115ef47a10216d751d52a247f4e1a096d509afacab5551  tests/test_scan_accounting_cu.py
+Basis v30.21cv:
+0d2e056a6604c74c64b8f13c6a677e3ea7ec4bf2e571b1c17d62be896230e11d  VERSION.txt
+c51b20445067881080ba9965ef4b0502341b81f90f93da1ca87affc2fb868d92  legacy_app.py
+3261bfce45a03415e5ea3c53582e37030da2f6043a6a112330c26cbc58b57ca8  modules/live_monitor.py
+NEU  modules/focus_zones.py
+NEU  modules/focus_zone_ui.py
+NEU  tests/test_focus_zones_cw.py
+6f64cdfd2834f065b19f6556255efa81c0aa79bc5c196638dcb240d00b86122d  tests/test_chart_patterns_cm.py

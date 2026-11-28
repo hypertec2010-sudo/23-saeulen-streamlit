@@ -10225,331 +10225,9 @@ def build_wave_structure_context_v190(chart_df=None, result=None):
 
 
 def build_fibonacci_context_v1533(chart_df=None, result=None):
-    """Weicher Fibonacci-Kontext fuer Pullback-/Zielzonen.
-
-    Keine harte Kauf-/Verkaufslogik: Fibonacci-Level sind moegliche Zonen, an
-    denen Marktteilnehmer reagieren koennen. Sie bestaetigen nur dann etwas,
-    wenn Preisreaktion, Volumen, Trend und Support/Resistance dazu passen.
-    """
-    result = result or {}
-    out = {
-        "label": "n/a",
-        "phase": "Nicht belastbar",
-        "summary": "Keine belastbare Fibonacci-Zone ableitbar.",
-        "action_hint": "Nicht als eigenständiges Signal verwenden.",
-        "active_zone_text": "n/a",
-        "swing_low": "n/a",
-        "swing_high": "n/a",
-        "levels": [],
-        "extensions": [],
-        "drivers": [],
-        "zones": [],
-        "plain_hint": "Dieser Kontext beschreibt nur die Struktur des letzten Moves. Er ist kein eigenständiges Kauf-/Verkaufssignal.",
-        "confirmation_label": "nicht geprüft",
-        "confirmation_score": 0,
-        "confirmation_text": "Noch keine automatische Bestätigungsprüfung verfügbar.",
-        "confirmation_action": "Bei Annäherung an ein Fibonacci-Level erneut auf Kursreaktion, Kerze, Volumen und kurzfristiges Timing prüfen.",
-        "confirmation_drivers": [],
-        "is_score_relevant": False,
-    }
-    try:
-        if chart_df is None or getattr(chart_df, "empty", True):
-            return out
-        dff = chart_df.copy()
-        close_col = "Close" if "Close" in dff.columns else "Adj Close" if "Adj Close" in dff.columns else None
-        high_col = "High" if "High" in dff.columns else close_col
-        low_col = "Low" if "Low" in dff.columns else close_col
-        if close_col is None or high_col is None or low_col is None:
-            return out
-        close = pd.to_numeric(dff[close_col], errors="coerce").dropna()
-        highs = pd.to_numeric(dff[high_col], errors="coerce").dropna()
-        lows = pd.to_numeric(dff[low_col], errors="coerce").dropna()
-        if len(close) < 50 or len(highs) < 50 or len(lows) < 50:
-            return out
-        lookback = min(160, len(close))
-        hh_window = highs.tail(lookback)
-        ll_window = lows.tail(lookback)
-        swing_high = float(hh_window.max())
-        swing_low = float(ll_window.min())
-        price = float(close.iloc[-1])
-        ma10 = float(close.rolling(10).mean().iloc[-1]) if len(close) >= 10 else np.nan
-        ma20 = float(close.rolling(20).mean().iloc[-1]) if len(close) >= 20 else np.nan
-        ma50 = float(close.rolling(50).mean().iloc[-1]) if len(close) >= 50 else np.nan
-        dist_ma10 = ((price / ma10) - 1.0) * 100.0 if pd.notna(ma10) and ma10 else np.nan
-        dist_ma20 = ((price / ma20) - 1.0) * 100.0 if pd.notna(ma20) and ma20 else np.nan
-        vol_ratio = np.nan
-        try:
-            if "Volume" in dff.columns:
-                vol_s = pd.to_numeric(dff["Volume"], errors="coerce").dropna()
-                if len(vol_s) >= 21 and float(vol_s.tail(20).mean()) > 0:
-                    vol_ratio = float(vol_s.iloc[-1]) / float(vol_s.tail(20).mean())
-        except Exception:
-            vol_ratio = np.nan
-        last_open = np.nan
-        last_high = np.nan
-        last_low = np.nan
-        prev_high = np.nan
-        prev_close = np.nan
-        try:
-            open_col = "Open" if "Open" in dff.columns else close_col
-            open_s = pd.to_numeric(dff[open_col], errors="coerce").dropna()
-            last_open = float(open_s.iloc[-1]) if len(open_s) else np.nan
-            last_high = float(highs.iloc[-1]) if len(highs) else np.nan
-            last_low = float(lows.iloc[-1]) if len(lows) else np.nan
-            prev_high = float(highs.iloc[-2]) if len(highs) >= 2 else np.nan
-            prev_close = float(close.iloc[-2]) if len(close) >= 2 else np.nan
-        except Exception:
-            pass
-        if not np.isfinite(swing_high) or not np.isfinite(swing_low) or swing_high <= swing_low or price <= 0:
-            return out
-        swing_range = swing_high - swing_low
-        # Retracements in einem Aufwaerts-Swing: Level unterhalb des Swing-Hochs.
-        fib_defs = [(23.6, 0.236), (38.2, 0.382), (50.0, 0.500), (61.8, 0.618), (78.6, 0.786)]
-        levels = []
-        for pct, ratio in fib_defs:
-            lvl = swing_high - swing_range * ratio
-            dist_pct = ((price / lvl) - 1.0) * 100.0 if lvl else np.nan
-            if pd.notna(dist_pct):
-                if abs(float(dist_pct)) <= 1.0:
-                    lage = "am Kurs"
-                    lesart = "Kurs liegt direkt an dieser Fibonacci-Zone; relevant ist die Reaktion/Stabilisierung, nicht das Level allein."
-                elif float(dist_pct) > 0:
-                    lage = "unter Kurs"
-                    lesart = "Liegt unter dem aktuellen Kurs: mögliche Pullback-/Unterstützungszone, falls der Kurs dorthin zurücksetzt."
-                else:
-                    lage = "über Kurs"
-                    lesart = "Liegt über dem aktuellen Kurs: eher Reclaim-/Widerstandszone; erst ein Rücklauf über dieses Level wäre konstruktiver."
-            else:
-                lage = "n/a"
-                lesart = "Nicht belastbar interpretierbar."
-            levels.append({
-                "Level": f"{pct:.1f}%",
-                "Kurszone": round(lvl, 2),
-                "Abstand_%": round(float(dist_pct), 1) if pd.notna(dist_pct) else "n/a",
-                "Lage": lage,
-                "Lesart": lesart,
-            })
-        ext_defs = [(127.2, 1.272), (161.8, 1.618)]
-        extensions = []
-        for pct, ratio in ext_defs:
-            lvl = swing_low + swing_range * ratio
-            dist_pct = ((price / lvl) - 1.0) * 100.0 if lvl else np.nan
-            extensions.append({"Extension": f"{pct:.1f}%", "Kurszone": round(lvl, 2), "Abstand_%": round(float(dist_pct), 1) if pd.notna(dist_pct) else "n/a"})
-
-        nearest = min(levels, key=lambda x: abs(float(x.get("Abstand_%", 999) if x.get("Abstand_%") != "n/a" else 999)))
-        nearest_level = nearest.get("Level", "n/a")
-        nearest_price = nearest.get("Kurszone", "n/a")
-        nearest_dist = nearest.get("Abstand_%", "n/a")
-        nearest_lage = nearest.get("Lage", "n/a")
-
-        # v15.36.1: automatische Fib-Bestaetigungspruefung.
-        # Fibonacci bleibt weicher Kontext, aber die App bewertet, ob an der Zone
-        # bereits eine sichtbare Reaktion entsteht oder ob nur Beobachten sinnvoll ist.
-        confirm_score = 0.0
-        confirm_drivers = []
-        try:
-            nd = float(nearest_dist) if nearest_dist != "n/a" else np.nan
-        except Exception:
-            nd = np.nan
-        near_zone = pd.notna(nd) and abs(nd) <= 1.25
-        slightly_near_zone = pd.notna(nd) and abs(nd) <= 2.5
-        bullish_candle = pd.notna(last_open) and pd.notna(price) and price > last_open
-        bearish_candle = pd.notna(last_open) and pd.notna(price) and price < last_open
-        closes_above_prev = pd.notna(prev_high) and price > prev_high
-        recovered_prev_close = pd.notna(prev_close) and price > prev_close
-        long_lower_wick = False
-        try:
-            rng = max(float(last_high) - float(last_low), 1e-9)
-            lower_wick = min(float(price), float(last_open)) - float(last_low)
-            long_lower_wick = (lower_wick / rng) >= 0.35
-        except Exception:
-            long_lower_wick = False
-        above_ma10 = pd.notna(ma10) and price >= ma10
-        above_ma20 = pd.notna(ma20) and price >= ma20
-        vol_confirm = pd.notna(vol_ratio) and vol_ratio >= 1.05
-        vol_strong = pd.notna(vol_ratio) and vol_ratio >= 1.25
-        if near_zone:
-            confirm_score += 24
-            confirm_drivers.append(f"Kurs direkt an Fib-Zone {nearest_level} ({_v1533_1_fmt_price(nearest_price)})")
-        elif slightly_near_zone:
-            confirm_score += 12
-            confirm_drivers.append(f"Kurs nahe Fib-Zone {nearest_level} ({_v1533_1_fmt_price(nearest_price)})")
-        if bullish_candle:
-            confirm_score += 14
-            confirm_drivers.append("bullische Tageskerze/Reaktion")
-        if long_lower_wick:
-            confirm_score += 12
-            confirm_drivers.append("unterer Docht zeigt Kaufreaktion")
-        if closes_above_prev:
-            confirm_score += 18
-            confirm_drivers.append("Bruch ueber Vortageshoch")
-        elif recovered_prev_close:
-            confirm_score += 8
-            confirm_drivers.append("Schluss ueber Vortag")
-        if above_ma10:
-            confirm_score += 10
-            confirm_drivers.append(f"Kurs ueber/auf MA10 ({_v1533_1_fmt_price(ma10)})")
-        elif pd.notna(ma10):
-            confirm_drivers.append(f"noch unter MA10 ({_v1533_1_fmt_price(ma10)})")
-        if above_ma20:
-            confirm_score += 6
-        if vol_strong:
-            confirm_score += 14
-            confirm_drivers.append(f"Volumen bestaetigt deutlich ({vol_ratio:.2f}x 20T)")
-        elif vol_confirm:
-            confirm_score += 7
-            confirm_drivers.append(f"Volumen bestaetigt leicht ({vol_ratio:.2f}x 20T)")
-        elif pd.notna(vol_ratio):
-            confirm_drivers.append(f"Volumen noch ohne klare Bestaetigung ({vol_ratio:.2f}x 20T)")
-        if bearish_candle and near_zone:
-            confirm_score -= 12
-            confirm_drivers.append("bearische Kerze an der Zone bremst")
-        confirm_score = int(max(0, min(100, round(confirm_score))))
-        if not near_zone and not slightly_near_zone:
-            confirmation_label = "nur beobachten"
-            confirmation_text = f"Kurs ist nicht direkt an der naechsten Fibonacci-Zone {nearest_level} bei {_v1533_1_fmt_price(nearest_price)}. Keine automatische Fib-Bestaetigung."
-            confirmation_action = "Nicht aus Fibonacci handeln. Erst bei Annaeherung an die Zone erneut analysieren oder auf andere aktive Trigger achten."
-        elif confirm_score >= 70:
-            confirmation_label = "bestaetigt"
-            confirmation_text = f"Fib-Zone {nearest_level} bei {_v1533_1_fmt_price(nearest_price)} wird aktuell durch Kursreaktion und Zusatzsignale bestaetigt."
-            confirmation_action = "Einstieg kann aktiv geprueft werden, sofern Aktion/Signal-Konflikt/Risiko nicht dagegen sprechen. Invalidierung bleibt der Bruch der Zone bzw. naechsten Supportzone."
-        elif confirm_score >= 45:
-            confirmation_label = "erste Bestaetigung"
-            confirmation_text = f"Fib-Zone {nearest_level} bei {_v1533_1_fmt_price(nearest_price)} zeigt erste Reaktion, aber noch keine starke Bestaetigung."
-            confirmation_action = "Vorbereiten: weitere Bestaetigung abwarten, z. B. Stabilisierung, Bruch ueber kurzfristiges Hoch oder Volumenbestaetigung."
-        elif confirm_score >= 25:
-            confirmation_label = "Reaktion unvollstaendig"
-            confirmation_text = f"Kurs ist an/nahe Fib-Zone {nearest_level} bei {_v1533_1_fmt_price(nearest_price)}, aber die Bestaetigung ist noch schwach."
-            confirmation_action = "Noch nicht blind handeln. Erneut pruefen, wenn Kerze, MA10/MA20 oder Volumen klarer werden."
-        else:
-            confirmation_label = "keine Bestaetigung"
-            confirmation_text = f"Kurs ist zwar an/nahe Fib-Zone {nearest_level} bei {_v1533_1_fmt_price(nearest_price)}, aber es fehlt eine belastbare positive Reaktion."
-            confirmation_action = "Abwarten. Bei Bruch der Zone eher tiefere Fib-/Supportzone beobachten."
-
-        def _fib_zone_phrase(level_name, level_price, lage):
-            if lage == "über Kurs":
-                return f"naechste Reclaim-/Widerstandszone: {level_name} bei {level_price}"
-            if lage == "unter Kurs":
-                return f"naechste Pullback-/Unterstuetzungszone: {level_name} bei {level_price}"
-            if lage == "am Kurs":
-                return f"Kurs direkt an Fibonacci-Zone: {level_name} bei {level_price}"
-            return f"naechstes Fibonacci-Level: {level_name} bei {level_price}"
-        pullback_from_high = ((swing_high - price) / swing_high) * 100.0 if swing_high else np.nan
-        position_in_swing = ((price - swing_low) / max(swing_range, 1e-9)) * 100.0
-        drivers = []
-        if pd.notna(pullback_from_high):
-            drivers.append(f"Rücklauf vom Swing-Hoch {pullback_from_high:.1f}%")
-        drivers.append(f"Position im Swing {position_in_swing:.0f}%")
-        drivers.append(f"nächstes Fib-Level {nearest_level} bei {nearest_price}")
-
-        # Aktive Zone grob bestimmen.
-        if price > swing_high:
-            label = "Extension"
-            phase = "Über dem letzten Swing-Hoch"
-            active_zone = f"oberhalb Swing-Hoch {swing_high:.2f}; mögliche Extensions: {extensions[0]['Kurszone']} / {extensions[1]['Kurszone']}"
-            summary = "Kurs liegt über dem letzten relevanten Swing-Hoch. Fibonacci dient hier eher als Ziel-/Überdehnungszone, nicht als Entry-Signal."
-            action = f"Nicht blind hinterherlaufen. Re-Test des alten Swing-Hochs {swing_high:.2f} oder neue Base abwarten; Extensions {extensions[0]['Kurszone']} / {extensions[1]['Kurszone']} eher als Ziel-/Ueberdehnungszonen lesen."
-        elif position_in_swing >= 85:
-            label = "hoch im Swing"
-            phase = "Nahe Swing-Hoch / eher spät im Move"
-            active_zone = f"Swing-Hoch {swing_high:.2f}; nächster Pullback-Kontext: {levels[0]['Level']} bei {levels[0]['Kurszone']}"
-            summary = "Kurs befindet sich weit oben im letzten Swing. Das ist bei starken Leadern nicht automatisch negativ, erhöht aber das Risiko eines späten Einstiegs."
-            action = f"Ruecklaufbereiche bei {levels[0]['Kurszone']} und {levels[1]['Kurszone']} sind Beobachtungszonen, keine automatischen Kaufmarken. Bei Annaeherung erneut analysieren: Einstieg nur pruefen, wenn Kursreaktion, Candlestick, Volumen und kurzfristiges Timing bestaetigen."
-        elif 70 <= position_in_swing < 85:
-            label = "konstruktiv"
-            phase = "Oberer Swing-Bereich"
-            active_zone = f"nächstes relevantes Retracement: {nearest_level} bei {nearest_price}"
-            summary = "Kurs hält sich im oberen Bereich des Swings. Fibonacci liefert eher Pullback-Orientierung als ein eigenständiges Kaufsignal."
-            action = f"Bei Entry-Naehe Bestaetigung pruefen. Konstruktiver Pullback waere vor allem im Bereich 23,6-38,2% ({levels[0]['Kurszone']} bis {levels[1]['Kurszone']}); darunter auf 50/61,8% achten."
-        elif 45 <= position_in_swing < 70:
-            label = "Pullback-Zone"
-            phase = "Mittlerer Retracement-Bereich"
-            active_zone = _fib_zone_phrase(nearest_level, nearest_price, nearest_lage)
-            if nearest_lage == "über Kurs":
-                summary = "Kurs liegt unter dem naechsten Fibonacci-Level. Dieses Level ist aktuell keine Unterstuetzung, sondern eine Reclaim-/Widerstandszone."
-                action = f"Bullisher erst bei Reclaim/Stabilisierung ueber {nearest_level} bei {nearest_price}. Defensiver bei weiterem Bruch Richtung 61,8%-Zone bei {levels[3]['Kurszone']}."
-            elif nearest_lage == "unter Kurs":
-                summary = "Kurs liegt im mittleren Swing-Bereich; die naechste Fibonacci-Zone darunter kann bei einem Ruecksetzer als moegliche Unterstuetzung relevant werden."
-                action = f"Nicht automatisch kaufen. Bullisher erst bei Stabilisierung/Reaktion; naechste Pullback-Unterstuetzung: {nearest_level} bei {nearest_price}. Defensiver bei Bruch der 61,8%-Zone bei {levels[3]['Kurszone']}."
-            else:
-                summary = "Kurs liegt direkt an einer Fibonacci-Zone. Das kann eine gesunde Korrektur sein, braucht aber sichtbare Stabilisierung."
-                action = f"Bullisher erst bei Reaktion/Stabilisierung an {nearest_level} bei {nearest_price}. Defensiver bei Bruch der 61,8%-Zone bei {levels[3]['Kurszone']}."
-        else:
-            label = "tief"
-            phase = "Tiefe Korrektur / Struktur prüfen"
-            active_zone = f"tiefer Bereich; 61,8% bei {levels[3]['Kurszone']} / 78,6% bei {levels[4]['Kurszone']}"
-            summary = "Kurs liegt tief im letzten Swing. Das kann Chance oder Strukturbruch sein; Fibonacci allein reicht hier nicht."
-            action = f"Erst Bodenbildung/Reclaim abwarten. Unter 78,6% bei {levels[4]['Kurszone']} wirkt der vorherige Swing zunehmend beschaedigt; Reclaim ueber 61,8% bei {levels[3]['Kurszone']} waere konstruktiver."
-
-        # Konkrete Orientierungspunkte fuer die Anzeige. Keine harte Wellenzaehlung.
-        support_txt = _v1533_1_support_zone_text(result, ma20 if pd.notna(ma20) else ma50)
-        zones = [
-            {"Punkt": "Aktueller Kurs", "Zone/Wert": _v1533_1_fmt_price(price), "Lesart": "Ausgangspunkt fuer die Strukturlesart."},
-            {"Punkt": "MA10", "Zone/Wert": _v1533_1_fmt_price(ma10), "Lesart": "Kurzfristiger Trendtakt. Deutlich darueber = moeglich spaet/ueberdehnt; Reclaim/Halten = konstruktiv."},
-            {"Punkt": "MA20", "Zone/Wert": _v1533_1_fmt_price(ma20), "Lesart": "Erste Pullback-/Stabilisierungszone im Trend."},
-            {"Punkt": "MA50", "Zone/Wert": _v1533_1_fmt_price(ma50), "Lesart": "Mittelfristige Strukturzone. Bruch/Reclaim veraendert die Lage deutlich."},
-            {"Punkt": "Naechste Invalidierung", "Zone/Wert": support_txt, "Lesart": "Darunter wird die Struktur defensiver; nicht als exakter Stop missverstehen."},
-        ]
-        if label == "fortgeschritten":
-            plain_hint = f"Starker Move, aber der Kurs liegt weit ueber kurzfristigen Taktgebern. Konkreter: Kurs {_v1533_1_fmt_price(price)}, MA10 {_v1533_1_fmt_price(ma10)} ({_v1533_1_fmt_pct(dist_ma10)} Abstand). Nicht hinterherlaufen; Pullback in Richtung MA10/MA20 oder neue Base abwarten."
-        elif label == "impulsiv":
-            plain_hint = f"Trendstruktur ist konstruktiv, solange Kurs {_v1533_1_fmt_price(price)} die kurzfristigen Taktgeber/Trigger haelt. Relevante Orientierung: MA10 {_v1533_1_fmt_price(ma10)}, MA20 {_v1533_1_fmt_price(ma20)}."
-        elif label == "korrektiv":
-            plain_hint = f"Der Ruecklauf wirkt bisher geordnet. Bullisher erst bei Stabilisierung/Reclaim im Bereich MA10/MA20 ({_v1533_1_fmt_price(ma10)} / {_v1533_1_fmt_price(ma20)}); defensiver unter {support_txt}."
-        elif label == "angeschlagen":
-            plain_hint = f"Kurs liegt unter wichtiger Struktur. Erst Reclaim von MA50 ({_v1533_1_fmt_price(ma50)}) oder klare Bodenbildung wuerde die Lage verbessern."
-        else:
-            plain_hint = "Keine belastbare Strukturlesart. Nutze Entry-Zone, Support/Resistance und Bestaetigung als primaere Orientierung."
-
-        if label == "Extension":
-            fib_plain_hint = f"Kurs {_v1533_1_fmt_price(price)} liegt ueber dem letzten Swing-Hoch {_v1533_1_fmt_price(swing_high)}. Das ist Staerke, aber kein guenstiger Pullback. Naechste Orientierung: Extension {_v1533_1_fmt_price(extensions[0]['Kurszone'])} / {_v1533_1_fmt_price(extensions[1]['Kurszone'])}."
-        elif label == "hoch im Swing":
-            fib_plain_hint = f"Kurs {_v1533_1_fmt_price(price)} liegt hoch im Swing zwischen {_v1533_1_fmt_price(swing_low)} und {_v1533_1_fmt_price(swing_high)}. Pullback-Zonen zur Orientierung: 23,6% {_v1533_1_fmt_price(levels[0]['Kurszone'])}, 38,2% {_v1533_1_fmt_price(levels[1]['Kurszone'])}."
-        elif label == "konstruktiv":
-            fib_plain_hint = f"Kurs {_v1533_1_fmt_price(price)} haelt den oberen Swing-Bereich. Fibonacci hilft hier vor allem als Pullback-Landkarte: 23,6% {_v1533_1_fmt_price(levels[0]['Kurszone'])}, 38,2% {_v1533_1_fmt_price(levels[1]['Kurszone'])}."
-        elif label == "Pullback-Zone":
-            if nearest_lage == "über Kurs":
-                fib_plain_hint = f"Kurs {_v1533_1_fmt_price(price)} liegt unter dem naechsten Fibonacci-Level {nearest_level} bei {_v1533_1_fmt_price(nearest_price)}. Dieses Level ist aktuell keine Unterstuetzung, sondern eine Reclaim-/Widerstandszone; bullisher wird es erst bei Rueckeroberung/Stabilisierung darueber."
-            elif nearest_lage == "unter Kurs":
-                fib_plain_hint = f"Kurs {_v1533_1_fmt_price(price)} liegt oberhalb des naechsten Fibonacci-Levels {nearest_level} bei {_v1533_1_fmt_price(nearest_price)}. Das Level waere bei einem Ruecksetzer eine moegliche Pullback-Unterstuetzung; wichtig waere dort eine sichtbare Reaktion."
-            else:
-                fib_plain_hint = f"Kurs {_v1533_1_fmt_price(price)} liegt direkt an der Fibonacci-Zone {nearest_level} bei {_v1533_1_fmt_price(nearest_price)}. Wichtig ist jetzt Stabilisierung/Reaktion dort, nicht das Level allein."
-        else:
-            fib_plain_hint = f"Kurs {_v1533_1_fmt_price(price)} liegt tief im Swing. Kritische Orientierung: 61,8% {_v1533_1_fmt_price(levels[3]['Kurszone'])}, 78,6% {_v1533_1_fmt_price(levels[4]['Kurszone'])}."
-
-        out.update({
-            "label": label,
-            "phase": phase,
-            "summary": summary,
-            "action_hint": action,
-            "active_zone_text": active_zone,
-            "swing_low": round(swing_low, 2),
-            "swing_high": round(swing_high, 2),
-            "levels": levels,
-            "extensions": extensions,
-            "drivers": drivers[:5],
-            "zones": zones,
-            "plain_hint": fib_plain_hint,
-            "confirmation_label": confirmation_label,
-            "confirmation_score": confirm_score,
-            "confirmation_text": confirmation_text,
-            "confirmation_action": confirmation_action,
-            "confirmation_drivers": confirm_drivers[:8],
-            "confirmation_near_zone": bool(near_zone or slightly_near_zone),
-            "metrics": {
-                "Swing_Low": round(swing_low, 2),
-                "Swing_High": round(swing_high, 2),
-                "Pullback_vom_Swing_Hoch_%": round(float(pullback_from_high), 1) if pd.notna(pullback_from_high) else "n/a",
-                "Position_im_Swing_%": round(float(position_in_swing), 1),
-                "Naechstes_Level": nearest_level,
-                "Naechste_Zone": nearest_price,
-                "Abstand_zur_naechsten_Zone_%": nearest_dist,
-            },
-        })
-        return out
-    except Exception as exc:
-        out["summary"] = f"Fibonacci-Kontext nicht belastbar: {exc}"
-        return out
+    """Confirmed chronological swings on completed daily data, no provider calls."""
+    from modules.focus_zones import fibonacci
+    return fibonacci({**(result or {}), "df": chart_df})
 
 
 
@@ -13737,7 +13415,8 @@ def build_chart_structures(df, sr_basis_df=None):
     channel = detect_chart_trend_channel(df, pivot_highs, pivot_lows, lookback=min(120, max(40, len(df) - 5)))
 
     if channel:
-        channel["label"] = "Aufwaertskanal" if channel.get("type") == "uptrend" else "Abwaertskanal"
+        from modules.focus_zones import channel_label
+        channel["label"] = channel_label(channel)
         channel["quality"] = "hoch" if channel.get("source") == "pivot" else "mittel"
 
     return {
@@ -18047,6 +17726,14 @@ def _v3021ah_attach_shared_signal_packages(result):
     if not isinstance(result, dict):
         return result
 
+    # Read-only focus evidence uses the same existing OHLCV; no provider access.
+    from modules.focus_zones import build_focus_zones
+    try:
+        result["focus_zones_pkg"] = build_focus_zones(result, structure_builder=build_chart_structures)
+    except Exception:
+        result["focus_zones_pkg"] = {"policy": "focus_zones_v30.21cw", "available": False, "zones": [],
+                                   "reason": "Fokus-Zonen derzeit nicht berechenbar; übrige Analyse bleibt verfügbar."}
+
     existing_timing = result.get("timing_action_confidence_pkg")
     existing_conf = result.get("trigger_confluence_pkg")
     existing_source = str(
@@ -18058,6 +17745,7 @@ def _v3021ah_attach_shared_signal_packages(result):
     try:
         if (
             existing_source == "shared-operational-v30.21bv"
+            and (result.get("fibonacci_context_pkg") or {}).get("policy") == "focus_zones_v30.21cw"
             and isinstance(existing_timing, dict) and existing_timing.get("score") is not None
             and isinstance(existing_conf, dict) and existing_conf.get("score") is not None
         ):
@@ -18135,7 +17823,7 @@ def _v3021ah_attach_shared_signal_packages(result):
         wave_pkg = result.get("wave_structure_pkg") if isinstance(result.get("wave_structure_pkg"), dict) else {}
         pattern_pkg = result.get("setup_pattern_pkg") if isinstance(result.get("setup_pattern_pkg"), dict) else {}
         if isinstance(_chart_df_v3021ay, pd.DataFrame) and not _chart_df_v3021ay.empty:
-            if not fib_pkg:
+            if fib_pkg.get("policy") != "focus_zones_v30.21cw":
                 try:
                     fib_pkg = build_fibonacci_context_v1533(_chart_df_v3021ay, result)
                     if isinstance(fib_pkg, dict):
@@ -22347,6 +22035,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         _crv_v2842 = html.escape(_v243_clean_cell(_mobile_row_v2842.get("CRV jetzt") or _mobile_row_v2842.get("CRV")))
                                         _analysis_stop_bv = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Analyse-Stop")))
                                         _support_brief_cl = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Support-Kurz") or "Neu scannen"))
+                                        _focus_brief_cw = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Fokus-Zone") or "Neu scannen"))
                                         _patterns_brief_cm = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Chartmuster-Kurz") or "Neu scannen"))
                                         _crv_context_v3021bt = html.escape(_v243_clean_cell(_mobile_row_v2842.get("CRV-Einordnung")))
                                         _crv_entry_v3021an = html.escape(_v243_clean_cell(_mobile_row_v2842.get("CRV Entry")))
@@ -22379,6 +22068,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                                 <div><span class="v2842-mobile-label">Kurs</span>{_price_v2842}</div>
                                                 <div><span class="v2842-mobile-label">Support</span>{_support_brief_cl}</div>
                                                 <div><span class="v2842-mobile-label">Chartmuster</span>{_patterns_brief_cm}</div>
+                                                <div><span class="v2842-mobile-label">Fokus-Zone</span>{_focus_brief_cw}</div>
                                                 <div><span class="v2842-mobile-label">Volatilität</span>{_vol_v2842}</div>
                                                 <div><span class="v2842-mobile-label">Datenqualität</span>{_dq_v2845d}</div>
                                                 <div><span class="v2842-mobile-label">Relative Stärke</span>{_rs_v2847}</div>
@@ -22576,7 +22266,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                     # untouched and expose the four user-facing CRV fields here.
                                     _compact_cols_v3021l = [
                                         "Ampel", "Umfeldrisiko", "Ticker", "Name", "Umfeld-Grund", ("Setup-Stärke" if "Setup-Stärke" in _desktop_live_display_v304a.columns else "Live-Score"), "Priorität",
-                                        "Decision-Confidence", "Kurs", "Support-Kurz", "Chartmuster-Kurz", "Volatilität",
+                                        "Decision-Confidence", "Kurs", "Support-Kurz", "Chartmuster-Kurz", "Fokus-Zone", "Volatilität",
                                         "Chartsetup", "Chartsetup-Phase", "Analyse-Stop", "CRV jetzt", "CRV Entry", "CRV-Einordnung", "Freiraum", "CRV-Ziel",
                                         "Entry-Abstand", "Plan-Status", "Kerntrigger", "Status", "Harvest-Ampel",
                                     ]
@@ -22674,6 +22364,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         column_config={
                                             "Setup-Stärke": st.column_config.TextColumn(
                                                 "Setup-Stärke", help="Gewichtete Komponenten vor Freigabe-Abzügen; kann Standardwerte enthalten. Die Ampel zeigt die separate Handelsfreigabe."),
+                                            "Fokus-Zone": st.column_config.TextColumn("Fokus-Zone", help="Mindestens zwei Signalarten im selben Preisband. Tagesbasis, keine Kaufempfehlung."),
                                             "Chartmuster-Kurz": st.column_config.TextColumn(
                                                 "Chartmuster-Kurz", help="Eigenständige Tagesmuster. Bestätigt bedeutet Bezugslinienbruch nach diesen Musterregeln; keine Kauf-/Short- oder Trade-Wächter-Freigabe."),
                                             "🔄": st.column_config.CheckboxColumn(
@@ -29533,6 +29224,8 @@ if result is not None:
                 _ma_cross_pkg_v3021aq = {"available": False, "pairs": {}, "summary": "MA-Cross nicht berechenbar."}
         from modules.chart_ma_table import render_moving_averages
         render_moving_averages(st, result)
+        from modules.focus_zone_ui import render_focus_zones
+        render_focus_zones(st, result.get("focus_zones_pkg"))
         st.markdown("##### MA-Cross / Trendbestätigung")
         _ma_cross_pairs_v3021aq = _ma_cross_pkg_v3021aq.get("pairs", {}) or {}
         _ma_cross_rows_v3021aq = [

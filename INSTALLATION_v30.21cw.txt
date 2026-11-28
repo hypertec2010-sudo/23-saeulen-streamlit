@@ -1,0 +1,42 @@
+CHSM v30.21cw · Patch auf v30.21cv · 28.11.2026
+
+1. App beenden und bisherigen Projektordner sichern.
+2. Den Inhalt dieser ZIP in den Projektordner entpacken. Gleichnamige Dateien
+   ersetzen; neue Module und Tests mit übernehmen. Es sind keine neuen Pakete nötig.
+3. App neu starten. Angezeigte Version: v30.21cw.
+4. Gewünschte Watchlist einmal manuell neu scannen, um Fokus-Zonen in aktuellen
+   Ergebniszeilen zu berechnen. Alte gespeicherte Ergebnisse bleiben historische
+   Ergebnisse; sie werden durch dieses Update nicht automatisch nachgeladen.
+
+Screener: Spalte Fokus-Zone, zusätzlich in der mobilen Übersicht.
+Sofortanalyse / Chartanalyse: bei den Chartdetails der aufklappbare Bereich
+Fokus-Zonen · gemeinsame Chart-Signale. Chart mit Zoom/Pan, Preisband und Belegen.
+In der Chartansicht Vollanalyse weiterhin Fibonacci und Trendkanal einschaltbar.
+
+Änderungen:
+- Fibonacci aus streng bestätigten, zeitlich geordneten Tief-/Hochpaaren.
+  Jeweils drei abgeschlossene Kerzen rechts; mindestens fünf Kerzen zwischen
+  den Ankern und mindestens 3 Prozent Bewegung. Eine bestätigte Korrektur bis
+  61,8 Prozent ersetzt den größeren vorherigen Impuls nicht. Der Belegzeitpunkt
+  berücksichtigt auch die Kerzen, die diese Auswahl ermöglichen.
+- Auf- und Abwärtsswings mit gespiegelten Retracements und Extensions. Keine
+  Ersatzberechnung aus ungeordneten Zeitfensterextremen. Nicht bestätigte oder
+  am Ursprung gebrochene Swings ergeben keine Fibonacci-Level. Die bisherige
+  Fib-Bestätigungsheuristik wurde ersetzt: erste bullische Reaktion nur bei
+  Zonennähe und passender Kursreaktion; Abwärtsswings liefern keinen positiven
+  bullischen Fib-Bestätigungspunkt. Dadurch können bestehende weiche Timing-
+  und Konfluenzbewertungen anders ausfallen; neue Scans sind erforderlich.
+- Seitwärtskanäle werden als Seitwärtskanäle bezeichnet.
+- Fokus-Zonen aus mindestens zwei unterschiedlichen Signalarten: bestätigte
+  S/R-Pivots, Fibonacci, MA20/50/200, Trendkanal, offene Gaps der letzten 60 Tage
+  und Grenzen aktiver Formationen. MA-Linien zählen zusammen als eine Art;
+  mehrere Fib-Level ebenso. Preisgruppen haben begrenzte Gesamtausdehnung,
+  damit benachbarte Level keine beliebig breiten Ketten bilden.
+- Tagesbasis und Abstände beziehen sich auf den letzten abgeschlossenen
+  Tagesschluss. Veraltete Daten werden ausdrücklich markiert. Es entstehen
+  keine zusätzlichen Yahoo-Anfragen, keine Watcheraktivierung und keine
+  automatische Übernahme von Einstieg, Stop oder Ziel.
+
+Fokus-Zonen sind nachvollziehbare Beobachtungsbereiche, keine empirisch
+validierten Trefferwahrscheinlichkeiten und keine eigenständige Trade-Freigabe.
+Kein Test gegen aktuelle Live-Marktdaten oder persönliche Yahoo-Sitzungen.

@@ -1,0 +1,13 @@
+CHSM v30.21cv, 27.11.2026. Basis v30.21cu.
+Neues Nutzerprotokoll belegt normalen cu-Hauptpfad, erste 15 erfolgreiche Werte
+47 statt 141 zentrale Provider-Operationen. Erneuter 429 am rohen SMSN-Fallback.
+Selektiver Re-Scan war für komplett fehlende Ergebniszeilen nicht erreichbar.
+Neue Fehlerzeilen-Auswahl im Live-Screener nutzt vorhandenen selektiven Controller,
+markiert optional nur nicht angefragte Werte und respektiert Scope/Cooldown.
+Erfolge ergänzen Ergebnisliste; unberührte Zeilen und Fehler bleiben korrekt.
+Automatischer Vollscan pausiert bei ungelösten Rate-Limits im passenden Grundstand.
+Nutzer hat Börsenplatz von SMSN als unklar bezeichnet. Bare SMSN wird lokal vor
+Providerzugriff mit Klärungshinweis angehalten, bleibt gespeichert und wird
+nicht durch ein anderes Wertpapier ersetzt. Andere Werte können weiterlaufen.
+Keine London-Wächter-Erweiterung, keine fachlichen Score-/Stopänderungen und
+keine Garantie gegen andere Yahoo-/IP-Limits. Hauptpfad-Kennung cu bleibt gleich.

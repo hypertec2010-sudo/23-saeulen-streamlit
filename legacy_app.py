@@ -20887,6 +20887,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                     _auto_failure_cooldown_v287b = 0 <= _failure_age_v287b < 5 * 60
                 except Exception:
                     _auto_failure_cooldown_v287b = False
+            from modules.failed_scan_ui import pause_auto_after_limit
+            _rate_failure_pause_cv=bool(cache_ok_v246 and pause_auto_after_limit(live_cache_v246))
             live_should_scan_v246 = bool(
                 (not _provider_quarantine_active_v3021s)
                 and (not selective_live_run_v3021d)
@@ -20896,6 +20898,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                     or (
                         live_screener_active_v271
                         and live_auto_scan_enabled_v2842
+                        and not _rate_failure_pause_cv
                         and native_refresh_due_v2415
                         and not reconnect_grace_active_v2842
                         and not _auto_failure_cooldown_v287b
@@ -20904,6 +20907,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                     or (
                         live_screener_active_v271
                         and live_auto_scan_enabled_v2842
+                        and not _rate_failure_pause_cv
                         and not reconnect_grace_active_v2842
                         and not _auto_failure_cooldown_v287b
                         and not _partial_grace_active_v3021d
@@ -20916,6 +20920,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
 
             # v28.6e6: Die Pause-Meldung darf nicht behaupten, dass ein Stand
             # sichtbar ist, wenn kein kompatibler Snapshot gefunden wurde.
+            if live_screener_active_v271 and _rate_failure_pause_cv:
+                st.info('Auto-Vollscan nach Rate-Limit pausiert. Nach Ablauf des Yahoo-Cooldowns gezielt die nicht angefragten Werte auswählen; kein automatischer Neustart der gesamten Liste.')
             if live_screener_active_v271 and _auto_failure_cooldown_v287b and not manual_live_run_v246 and not _provider_quarantine_active_v3021s:
                 st.warning("Auto-Vollscan nach einem fehlgeschlagenen Lauf 5 Minuten pausiert. 'Vollscan starten' bleibt jederzeit möglich.")
             if live_screener_active_v271 and _provider_quarantine_active_v3021s:
@@ -21656,6 +21662,12 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                             )
                         with st.expander("Aktuelle Scan-Fehlerdetails", expanded=False):
                             st.dataframe(_live_errors_df, hide_index=True, use_container_width=True)
+                    # cv: Failed tickers have no result row, but must remain selectable.
+                    if _live_errors_df is not None and not _live_errors_df.empty:
+                        from modules.failed_scan_ui import render as _render_failed_refresh_cv
+                        _render_failed_refresh_cv(st,_live_errors_df,allowed=scan_tickers_v2844,
+                            identity=live_cache_key_v246,quarantined=_provider_quarantine_active_v3021s,
+                            cache_ready=cache_ok_v246)
                     # v28.6: Shadow-Historie aus dem vollstaendigen Live-Frame aktualisieren,
                     # bevor ein UI-Filter (nur gruen/gelb) Zeilen ausblendet.
                     try:

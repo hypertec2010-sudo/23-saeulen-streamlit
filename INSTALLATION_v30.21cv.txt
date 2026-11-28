@@ -1,0 +1,76 @@
+CHSM v30.21cv – Fehlerwerte gezielt auswählen; ungeklärtes SMSN lokal anhalten
+27.11.2026. Basis: vollständig installierte v30.21cu.
+Ergänzungspatch, kein Gesamtprojekt; keine neue Abhängigkeit.
+
+BEFUND AUS DEM NEUEN NUTZERPROTOKOLL
+Der Hauptpfad ist jetzt korrekt analysis_core_v30.21cu. Bei denselben ersten
+15 erfolgreichen Werten 47 statt zuvor 141 zentrale Provider-Operationen.
+Inklusive SMSN 49 statt zuvor 145 Operationen. Das sind unsere Operationen,
+nicht alle internen HTTP-Aufrufe. Die Einsparungen aus cu greifen im echten Lauf.
+Der erste 429 kommt erneut im rohen Chart-Fallback von barem SMSN. Die weiteren
+Werte wurden nicht angefragt; das ist kein belegtes allgemeines 19-Werte-Limit.
+Selektives Nachladen war aus dem bisherigen Ergebnis-Editor tatsächlich nicht
+möglich, wenn die betroffenen Aktien überhaupt keine Ergebniszeile hatten.
+
+INSTALLATION
+Projekt/Daten sichern. Alle Produktdateien gemeinsam unter denselben relativen
+Pfaden in den Projektordner kopieren, vorhandene Dateien ersetzen. Insbesondere
+das neue modules/failed_scan_ui.py muss mit installiert werden. App neu starten,
+v30.21cv kontrollieren. Laufzeitkennung der unveränderten Haupt-/Ersatz-Datenlader
+bleibt provider_load_v30.21cu bzw. analysis_core_v30.21cu; das ist beabsichtigt.
+Dieser Patch benötigt cu einschließlich dessen analysis_core.py. Keine Umgehung
+einer laufenden Yahoo-Sperre durch Neustart; Cooldown zuerst abwarten.
+
+FEHLENDE WERTE NACHLADEN
+Live-Screener der Watchlist öffnen. Unter den aktuellen Scan-Fehlerdetails steht
+jetzt "Fehlende Werte gezielt nachladen". Dort sind auch Aktien OHNE Ergebniszeile
+mit Häkchen auswählbar. Bestehender Ergebnis-Editor bleibt erhalten.
+1. "Nicht angefragte Werte markieren" anklicken. Bei deinem Fehlerbild werden
+   SNDK, STX, TSM markiert, der auslösende SMSN-Fehler nicht automatisch.
+2. Nach abgelaufenem Cooldown "Nur diese fehlenden Werte prüfen (3)" anklicken.
+Die erste Aktion markiert nur; sie startet keine Abfrage. Der zweite Knopf
+übergibt die explizite Auswahl an den bestehenden selektiven Scan-Controller.
+Er fragt ausschließlich die ausgewählten Ticker im aktuellen Watchlist-Scope an.
+Kein neuer Vollscan nötig, sofern der kompatible vorherige Scan-Grundstand aus
+dieser Sitzung oder dem gespeicherten Snapshot vorhanden ist. Fehlt er, bleibt
+der Knopf gesperrt und die Ursache wird angezeigt.
+
+Auswahl ist auch während Cooldown möglich; der Abfrage-Knopf bleibt gesperrt.
+Erfolgreiche neue Ergebniszeilen kommen hinzu, zugehörige alte Fehler verschwinden.
+Unberührte Ergebnisse behalten ihre bisherige Scan-Zeit. Ein fehlgeschlagener
+Re-Scan überschreibt keine alte Zeile mit scheinbar frischen Daten. Alte Fehler
+anderer Watchlists oder außerhalb des aktuellen Scan-Scope sind nicht auswählbar.
+Ein Klick auf Nachladen ist manuell; keine endlose oder zeitversetzte Retry-Queue.
+
+AUTO-VOLLSCAN NACH BEGRENZUNG
+Solange der passende aktuelle Grundstand ungelöste Rate-Limit-Zeilen enthält,
+wird kein automatischer Vollscan der ganzen Liste gestartet. Nach Ablauf des
+Cooldowns nicht von allein erneut am gleichen Auslöser hängenbleiben.
+Expliziter Vollscan bleibt nach Cooldown möglich; gezieltes Nachladen bleibt
+möglich. Die Provider-Sperre wird nicht umgangen. Alte nichtpassende Snapshots
+anderer Scan-Identitäten pausieren den neuen Scope nicht.
+
+SMSN – BÖRSENPLATZ IST LAUT NUTZER NOCH UNKLAR
+Der unqualifizierte Eintrag SMSN bleibt in der Watchlist, wird aber vor History-,
+Info- oder Ticker-Abfragen lokal mit "Börsenplatz klären" angehalten. Kein Yahoo-
+Abruf für diesen ungeklärten Eintrag, kein Chart-Fallback und keine neue
+Provider-Quarantäne daraus. Das ist ein lokaler Symbolhinweis, KEIN behaupteter
+Yahoo-429. Andere Werte können im selben Lauf weiter analysiert werden.
+Die Zuordnung wurde wegen zweier protokollierter Leer-/429-Läufe und der offenen
+Börsenplatzfrage ausdrücklich abgesichert. Keine allgemeine Heuristik, die
+unbekannte Ticker still entfernt. Der Code tauscht SMSN weder gegen eine London-
+noch gegen eine koreanische Notierung aus. Ein später ausdrücklich qualifizierter
+Ticker wird normal behandelt; Lieferbarkeit ist damit nicht garantiert.
+Für die Klärung gewünschten Handelsplatz bzw. ISIN bestimmen. Der Nutzer kennt
+den gewünschten Börsenplatz derzeit nicht. Samsung führt SMSN als London-GDR;
+die koreanische Originalaktie und unterschiedliche GDR-Gattungen sind nicht
+blind austauschbar. London-Unterstützung im Trade-/Muster-Wächter bleibt separat
+zurückgestellt. Dieser Patch aktiviert diese Marktunterstützung nicht.
+Referenz: https://www.samsung.com/global/ir/stock-information/listing-Info/
+
+GRENZEN
+Keine neue Score-, Stop-, CRV- oder Chartmusterformel. Keine automatische
+Watchlist-Umbenennung, Order oder Datenquelle. Keine Garantie gegen andere
+Yahoo-/IP-Limits. Alte Fehler werden nicht als neue Erfolge umgedeutet.
+Die bestehende Quarantäne und das Abfrageprotokoll bleiben erhalten. Der
+Muster-Wächter bleibt standardmäßig aus.

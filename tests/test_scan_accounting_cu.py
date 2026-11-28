@@ -152,5 +152,5 @@ def test_empty_history_is_not_requested_three_times_before_fallback(monkeypatch)
     recovered=pd.DataFrame({'Close':[100.]*60},index=pd.bdate_range(end='2026-11-20',periods=60))
     def raw(*a,**kw):calls.append('raw');return recovered
     monkeypatch.setattr(pm,'_raw_yahoo_chart_history',raw)
-    actual=p.get_history('SMSN',period='3y')
+    actual=p.get_history('HALO',period='3y')
     assert calls==['history','raw'] and len(actual)==60

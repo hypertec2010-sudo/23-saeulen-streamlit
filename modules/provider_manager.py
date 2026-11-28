@@ -559,6 +559,16 @@ class MarketDataProvider:
         return str(symbol or "").strip().upper()
 
     @staticmethod
+    def validate_symbol(symbol: str) -> str:
+        clean=MarketDataProvider.normalize_symbol(symbol)
+        # Two observed runs: bare SMSN returned no history, then the raw chart
+        # route reported 429. The intended exchange is explicitly unresolved.
+        # Keep the watchlist entry; require an explicit qualified listing.
+        if clean == "SMSN":
+            raise MarketDataError("SMSN: Börsenplatz klären. Für diesen ungeklärten Eintrag wird keine Yahoo-Abfrage gestartet. Bitte gewünschten Börsenticker bzw. ISIN prüfen.")
+        return clean
+
+    @staticmethod
     def resolve_symbol(symbol: str) -> str:
         return resolve_ticker(symbol).provider_symbol
 
@@ -586,7 +596,7 @@ class MarketDataProvider:
 
     def get_ticker(self, symbol: str):
         self.ensure_available()
-        clean = self.normalize_symbol(symbol)
+        clean = self.validate_symbol(symbol)
         resolved = self.resolve_symbol(clean)
         if not resolved:
             raise MarketDataError("Ticker fehlt.")
@@ -686,7 +696,7 @@ class MarketDataProvider:
         written into the same 15-minute history cache used by the full analysis.
         """
         self.ensure_available()
-        clean = self.normalize_symbol(symbol)
+        clean = self.validate_symbol(symbol)
         resolution = self.resolve(clean)
         resolved = resolution.provider_symbol
         if not resolved:
@@ -721,7 +731,7 @@ class MarketDataProvider:
     @traced("history")
     def get_history(self, symbol: str, **kwargs) -> pd.DataFrame:
         self.ensure_available()
-        clean = self.normalize_symbol(symbol)
+        clean = self.validate_symbol(symbol)
         resolution = self.resolve(clean)
         resolved = resolution.provider_symbol
         if not resolved:
@@ -834,6 +844,7 @@ class MarketDataProvider:
         The facade preserves statement/earnings interfaces and values, caches
         slow-changing data, and routes these accesses through provider protection.
         """
+        self.validate_symbol(symbol)
         return self._supplement_cache.bundle(symbol)
 
 

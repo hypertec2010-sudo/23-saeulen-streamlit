@@ -1,0 +1,25 @@
+CHSM v30.21cy · Patch auf v30.21cx · 28.11.2026
+
+App beenden und Projekt sichern. ZIP-Inhalt in den Projektordner entpacken,
+gleichnamige Dateien ersetzen, neue Tests übernehmen und App neu starten.
+Versionsanzeige: v30.21cy. Keine neuen Abhängigkeiten.
+
+Fokus-Zonen / Sofortanalyse:
+- Bei entfernten Zonen zuerst eine klare Aussage mit Richtung und Abstand.
+- Bereich oberhalb des Kurses: Widerstand; Bereich darunter: Unterstützung.
+- Bei entfernten Zonen keine hypothetischen Bestätigungs-, Invalidierungs-
+  oder Gegenmarken-Szenarien. Diese Daten sind in der Lesart bewusst leer.
+- Konkrete Grenzen bleiben bei nahen Zonen erhalten.
+- Hauptansicht: Einordnung, Darauf achten, Was das aktuell bedeutet.
+- Technische Tabellen, Signalzählungen und Einzelbelege sind aufklappbar.
+
+MU-Beispiel aus der Nutzerrückmeldung: nächster Bereich 726,82–735,04 USD,
+etwa 12,3 Prozent oberhalb. Erklärung: Zone derzeit weit entfernt; bei
+Annäherung Kursreaktion prüfen. Daraus folgt kein heutiger Einstiegshinweis.
+Die spätere Gegenmarke 775,87 USD und eine hypothetische Ausbruchsinvalidierung
+werden bei dieser entfernten Zone nicht mehr im Handlungstext vermischt.
+Das Beispiel ist keine neu abgerufene MU-Marktanalyse.
+
+Die Erklärung nutzt vorhandene Fokusdaten. Kein neuer Providerzugang, keine
+zusätzlichen Yahoo-Anfragen und keine Änderungen an Erkennung, Score, Stops,
+Zielen, Trade-Freigaben oder Wächtern. Kein empirischer Profitabilitätsnachweis.

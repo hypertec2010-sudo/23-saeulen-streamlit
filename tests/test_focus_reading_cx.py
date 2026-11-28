@@ -30,9 +30,13 @@ def package(price=102,prev=103,low=99,high=100,bar_low=None,open_=None,date='202
 def test_states_have_concrete_distinct_entry_and_position_readings(p,state):
     before=deepcopy(p);r=interpret_focus(p)
     assert r['state']==state
-    assert all(r[key] for key in ('headline','interesting','against','invalid','entry','position'))
-    assert 'USD' in r['interesting'] and 'USD' in r['invalid']
-    assert r['entry']!=r['position'] and r['confirmation']>p['zones'][0]['high']
+    assert all(r[key] for key in ('headline','interesting','against','entry','position'))
+    assert 'USD' in r['interesting']
+    assert r['entry']!=r['position']
+    if state=='far':
+        assert not r['invalid'] and r['confirmation'] is None
+    else:
+        assert 'USD' in r['invalid'] and r['confirmation']>p['zones'][0]['high']
     assert p==before
     json.dumps(r,allow_nan=False)
 

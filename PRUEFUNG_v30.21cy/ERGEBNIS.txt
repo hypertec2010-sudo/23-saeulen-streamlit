@@ -1,0 +1,8 @@
+892 Tests bestanden, 1 bekannte CI-Ausnahme. 34 gezielte Tests bestanden,
+dieselben 34 mit Pandas 3.0.2 erfolgreich. Neue Fälle reproduzieren die MU-
+Preisgeometrie ohne Live-Abfrage, prüfen entfernte Zonen in beiden Richtungen,
+keine hypothetischen Trade-Szenarien im Haupttext, technische Tabellen erst
+im zweiten aufklappbaren Bereich und unveränderte konkrete Marken bei nahen
+Zonen. Bestehende Far-State-Prüfung an bewusst leere Trade-Felder angepasst.
+Die bekannte Ausnahme betrifft die schon im Ausgangsprojekt fehlende Datei
+.github/workflows/quality.yml; kein bestandener CI-/Deploymentnachweis.

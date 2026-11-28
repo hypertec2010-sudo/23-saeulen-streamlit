@@ -1,7 +1,7 @@
 """Explain a saved focus snapshot. No orders, score changes or provider access."""
 from modules.trade_watch import number
 
-POLICY='focus_reading_v30.21cx'
+POLICY='focus_reading_v30.21cy'
 
 
 def _price(value, currency=''):
@@ -84,11 +84,14 @@ def interpret_focus(package):
         entry='Neueinstieg zurückstellen; Rückeroberung und neue Struktur prüfen.'
         position='Strukturbruch mit dem eigenen Positionsplan abgleichen; vorhandenen Stop und Risiko prüfen.'
     elif distance(z)>near_pct+1e-9:
-        state='far';headline='Aktuell kein naher technischer Entscheidungsbereich'
-        interesting=f'Erneut prüfen, wenn sich der Kurs dem Band {band} nähert.'
-        against=f'Die nächste Fokus-Zone ist {distance(z):.1f} % entfernt; daraus folgt kein zeitnaher Einstieg.'
-        entry='Keinem entfernten Signal hinterherlaufen; Annäherung oder neue Struktur abwarten.'
-        position='Die entfernte Fokus-Zone begründet allein keine Änderung am Positionsplan.'
+        pct=f'{distance(z):.1f}'.replace('.',',')
+        above=low>price
+        state='far'
+        headline=f'Abwarten: {"Widerstand" if above else "Unterstützung"} noch {pct} % {"oberhalb" if above else "unterhalb"}'
+        entry=f'Der nächste {"Widerstandsbereich" if above else "Unterstützungsbereich"} liegt bei {band} – rund {pct} % {"über" if above else "unter"} dem letzten Tagesschluss.'
+        interesting=f'Erst wenn der Kurs in die Nähe von {fmt(low if above else high)} {"steigt" if above else "fällt"}, wird die Reaktion an dieser Zone relevant.'
+        against='Diese Zone liefert aktuell keinen nahen Einstieg. Ob es vorher eine andere Gelegenheit gibt, lässt sich daraus nicht ableiten.'
+        position='Diese weit entfernte Zone allein ist kein Grund, eine bestehende Position zu verändern.'
     elif positive:
         state='reaction';headline='Erste Stabilisierung – weitere Bestätigung abwarten'
         interesting=f'Als Nächstes einen Tagesschluss über {fmt(confirmation)} und anschließendes Halten über {fmt(high)} prüfen.'
@@ -115,6 +118,12 @@ def interpret_focus(package):
         position='Ausgang aus dem Band beobachten; bestehende Risikoregeln weiter prüfen.'
     out.update(state=state,headline=headline,interesting=interesting,against=against,entry=entry,position=position,
                invalid=f'Ein abgeschlossener Tagesschluss unter {fmt(low)} spricht gegen die bullische Stabilisierung an diesem Band. Das ist eine Strukturreferenz, kein persönlicher Stop.')
+    if state=='far':
+        # A distant area is context, not an active trade scenario. Keep future
+        # breakout/stop/counter calculations out of both prose and reading data.
+        out.update(invalid='',confirmation=None,invalidation=None,counter=None,
+                   space_now_pct=None,space_after_confirmation_pct=None)
+        return out
     if price<low and state!='broken':
         out['invalid']=f'Erst nach bestätigter Rückeroberung: Ein späterer Tagesschluss unter {fmt(low)} würde gegen die bullische Ausbruchsidee sprechen. Aktuell ist sie noch nicht bestätigt; kein persönlicher Stop.'
     elif state=='broken':

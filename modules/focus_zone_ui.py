@@ -30,25 +30,27 @@ def render_focus_zones(st, package):
         st.markdown('**'+reading['headline']+'**')
         view=st.radio('Einordnung für', ['Möglicher Einstieg', 'Bestehende Position'], horizontal=True, key='focus_reading_view')
         st.write(reading['position'] if view=='Bestehende Position' else reading['entry'])
-        st.markdown('**Interessant wird es, wenn …**')
+        st.markdown('**Darauf achten**')
         st.write(reading['interesting'])
-        st.markdown('**Dagegen spricht …**')
+        st.markdown('**Was das aktuell bedeutet**')
         st.write(reading['against'])
-        st.markdown('**Die bullische Annahme gilt nicht mehr, wenn …**')
-        st.write(reading['invalid'])
-        st.caption('Bestätigungsmarke und Strukturgrenze dienen der Beobachtung. Der Spielraum ist eine Kursdistanz, kein CRV und kein Kursziel. Alle Aussagen beziehen sich auf die gespeicherte Tagesbasis.')
-        st.write(focus_brief(package))
-        st.caption(package['reason']+' MA20/50/200 zählen zusammen als eine Signalart. Die Zone allein bestätigt keinen Wendepunkt.')
+        if reading['invalid'] and reading['state'] not in ('unavailable','stale','no_zone'):
+            st.markdown('**Wann wäre die Idee hinfällig?**')
+            st.write(reading['invalid'])
         if not package['zones']:
             return
         st.plotly_chart(focus_figure(package),use_container_width=True,config={'scrollZoom':True,'displaylogo':False})
-        st.dataframe(pd.DataFrame([{'Zone':f'F{i}', 'Preisband':f"{z['low']:.2f}–{z['high']:.2f}",
-            'Lage':z['role'],'Abstand %':round(z['distance_pct'],2),'Signalarten':', '.join(z['families']),
-            'Nächste Prüfung':z['action']} for i,z in enumerate(package['zones'],1)]),hide_index=True,use_container_width=True)
-        for i,z in enumerate(package['zones'],1):
-            st.markdown(f'**F{i} · Einzelbelege**')
-            st.dataframe(pd.DataFrame([{'Signal':e['label'],'Kurs':e['price'],'Belegdatum':e['date']} for e in z['evidence']]),
-                         hide_index=True,use_container_width=True)
-        fib=package.get('fibonacci') or {}
-        if fib.get('available'):
-            st.caption('Fibonacci: '+fib['summary'])
+        with st.expander('Technische Details und Einzelbelege', expanded=False):
+            st.write(focus_brief(package))
+            st.caption(package['reason']+' Mehrere Durchschnitte oder Fibonacci-Level zählen jeweils nur als eine Signalart.')
+            st.caption('Die Kursabstände sind keine Kursziele oder Gewinnwahrscheinlichkeiten. Alle Angaben beziehen sich auf die gespeicherte Tagesbasis.')
+            st.dataframe(pd.DataFrame([{'Zone':f'F{i}', 'Preisband':f"{z['low']:.2f}–{z['high']:.2f}",
+                'Lage':z['role'],'Abstand %':round(z['distance_pct'],2),'Signalarten':', '.join(z['families']),
+                'Nächste Prüfung':z['action']} for i,z in enumerate(package['zones'],1)]),hide_index=True,use_container_width=True)
+            for i,z in enumerate(package['zones'],1):
+                st.markdown(f'**F{i} · Einzelbelege**')
+                st.dataframe(pd.DataFrame([{'Signal':e['label'],'Kurs':e['price'],'Belegdatum':e['date']} for e in z['evidence']]),
+                             hide_index=True,use_container_width=True)
+            fib=package.get('fibonacci') or {}
+            if fib.get('available'):
+                st.caption('Fibonacci: '+fib['summary'])

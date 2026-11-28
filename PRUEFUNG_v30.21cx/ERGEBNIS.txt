@@ -1,0 +1,14 @@
+Python 3.12 / Pandas 2.2.3: 888 Tests bestanden, 1 bekannte Ausnahme.
+79 gezielte Tests bestanden. Pandas 3.0.2: 92 Tests bestanden.
+Regressionsskript erfolgreich. Kein Live-Provider-Aufruf zur Verifikation.
+Die Ausnahme tests/test_source_guards.py::test_release_contains_ci_and_refresh_guards
+betrifft die schon im Ausgangsprojekt fehlende .github/workflows/quality.yml.
+Sie ist kein bestandener CI-/Deploymentnachweis.
+
+Neue Fälle prüfen sechs Preis-/Reaktionssituationen, zeitliche Verfügbarkeit
+von Strukturbruchbelegen, veraltete und fehlende Daten, unbekannte Gegenmarke,
+Kursdistanz statt CRV, engen/negativen Spielraum, bedingte Invalidierung vor
+Ausbruch, Snapshot-Roundtrip, keine Mutation der Quelldaten, robusten Umgang
+mit unvollständigen Daten, beide UI-Sichten sowie Erklärung vor Chart.
+Screener-/Mobilintegration und Anreicherung vorhandener Snapshots geprüft.
+Keine Aussage zur empirischen Profitabilität der beschriebenen Situationen.

@@ -2256,10 +2256,12 @@ def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen"
     _chart_patterns_cm = build_chart_patterns(r,daily_context=_support_map_ck)
     from modules.focus_zones import focus_brief
     _focus_cw = r.get("focus_zones_pkg")
+    from modules.focus_reading import reading_brief
     return {
         "__chart_patterns": _chart_patterns_cm,
         "__focus_zones": _focus_cw,
         "Fokus-Zone": focus_brief(_focus_cw),
+        "Fokus-Lesart": reading_brief(_focus_cw),
         "Chartmuster-Kurz": patterns_brief(_chart_patterns_cm),
         "__support_map": _support_map_ck,
         "Support-Kurz": support_brief(_support_map_ck),
@@ -3257,6 +3259,8 @@ def apply_live_watchlist_status_history_v220(live_df, *, watchlist_name="", styl
     enriched = attach_support_briefs(enriched)
     from modules.chart_patterns import attach_pattern_briefs
     enriched = attach_pattern_briefs(enriched)
+    from modules.focus_reading import attach_focus_readings
+    enriched = attach_focus_readings(enriched)
     # Signal-Stabilität und Bestätigungen direkt neben Status platzieren, falls Pandas sie ans Ende gesetzt hat.
     if "Signal-Stabilität" in enriched.columns:
         col_vals = enriched.pop("Signal-Stabilität")

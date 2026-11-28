@@ -173,7 +173,7 @@ def build_focus_zones(result, *, now=None, structure_builder=None):
     zones=merge_levels(evidence,price,atr)
     chart=[dict(date=idx.date().isoformat(),open=float(row.Open),high=float(row.High),low=float(row.Low),close=float(row.Close)) for idx,row in frame.tail(120).iterrows()]
     out.update(available=True,zones=zones,price=price,currency=context.get('currency',''),chart=chart,
-               fibonacci=fib,reason='Mindestens zwei unterschiedliche Signalarten im engen Preisband; keine Trade-Freigabe oder Gewinnwahrscheinlichkeit.')
+               fibonacci=fib,atr=atr,references=evidence,reason='Mindestens zwei unterschiedliche Signalarten im engen Preisband; keine Trade-Freigabe oder Gewinnwahrscheinlichkeit.')
     return out
 
 

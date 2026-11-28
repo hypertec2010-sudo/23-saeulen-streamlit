@@ -25,6 +25,18 @@ def render_focus_zones(st, package):
         st.caption(f"Abgeschlossene Tagesbasis: {package['basis_date']} · {package.get('currency','')} · Abstand zum letzten Tagesschluss")
         if package.get('stale'):
             st.warning('Tagesbasis veraltet. Vor einer aktuellen Einstiegsprüfung neue Daten laden.')
+        from modules.focus_reading import interpret_focus
+        reading=interpret_focus(package)
+        st.markdown('**'+reading['headline']+'**')
+        view=st.radio('Einordnung für', ['Möglicher Einstieg', 'Bestehende Position'], horizontal=True, key='focus_reading_view')
+        st.write(reading['position'] if view=='Bestehende Position' else reading['entry'])
+        st.markdown('**Interessant wird es, wenn …**')
+        st.write(reading['interesting'])
+        st.markdown('**Dagegen spricht …**')
+        st.write(reading['against'])
+        st.markdown('**Die bullische Annahme gilt nicht mehr, wenn …**')
+        st.write(reading['invalid'])
+        st.caption('Bestätigungsmarke und Strukturgrenze dienen der Beobachtung. Der Spielraum ist eine Kursdistanz, kein CRV und kein Kursziel. Alle Aussagen beziehen sich auf die gespeicherte Tagesbasis.')
         st.write(focus_brief(package))
         st.caption(package['reason']+' MA20/50/200 zählen zusammen als eine Signalart. Die Zone allein bestätigt keinen Wendepunkt.')
         if not package['zones']:

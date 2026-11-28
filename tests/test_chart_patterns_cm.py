@@ -193,7 +193,7 @@ def test_pattern_evidence_survives_real_history_cleanup_and_json_snapshot(monkey
 
 def test_direct_overview_contains_pattern_column_and_escaped_mobile_text():
     text=(Path(__file__).resolve().parents[1]/'legacy_app.py').read_text()
-    assert '"Support-Kurz", "Chartmuster-Kurz", "Fokus-Zone", "Volatilität"' in text
+    assert '"Support-Kurz", "Chartmuster-Kurz", "Fokus-Zone", "Fokus-Lesart", "Volatilität"' in text
     assert '_patterns_brief_cm = html.escape(' in text and '{_patterns_brief_cm}</div>' in text
 
 

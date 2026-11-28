@@ -1,0 +1,43 @@
+CHSM v30.21cx · Patch auf v30.21cw · 28.11.2026
+
+1. App beenden und bisherigen Projektordner sichern.
+2. ZIP-Inhalt in den Projektordner entpacken. Gleichnamige Dateien ersetzen;
+   neue Module und Tests mit übernehmen. Keine neuen Abhängigkeiten nötig.
+3. App neu starten; Versionsanzeige v30.21cx prüfen.
+
+Sofortanalyse / Chartanalyse: Fokus-Zonen · gemeinsame Chart-Signale.
+Vor Chart und Einzelbelegen stehen nun eine kurze Einordnung, die Auswahl
+Möglicher Einstieg / Bestehende Position und drei Wenn-dann-Aussagen:
+- Interessant wird es, wenn ... mit Preisband und Bestätigungsmarke.
+- Dagegen spricht ... mit noch fehlendem Beleg und nächster Gegenmarke.
+- Die bullische Annahme gilt nicht mehr, wenn ... mit Strukturreferenz.
+
+Im Screener und in der mobilen Ansicht: neue Spalte Fokus-Lesart.
+Gespeicherte Fokus-Zonen aus cw können bereits gelesen werden. Für die
+vollständige Gegenmarkenliste einmal gewünschte Werte manuell aktualisieren.
+Alte Pakete ohne Fokus-Beleg verlangen einen neuen Scan. Das Update selbst
+löst keinen Scan und keine zusätzlichen Yahoo-Anfragen aus.
+
+Die Lesart unterscheidet nahe Unterstützung, erste Tagesreaktion, Widerstand,
+Kurs im Band, belegte Unterschreitung, entfernte Zonen, fehlende oder veraltete
+Daten. Erste Reaktion bedeutet keine Bestätigung eines profitablen Trades.
+Die Nähegrenze ist ATR-abhängig und auf 1 bis 3 Prozent begrenzt; heuristische
+Darstellung, keine empirische Kalibrierung. Die Bestätigungsmarke liegt über
+Bandoberkante plus max. 0,1 Prozent Kurs / 0,1 ATR. Auch danach wird Halten
+verlangt. Es ist kein Orderpreis.
+
+Historischer Bruch wird nur beschrieben, wenn sämtliche gespeicherten Belege
+schon am Vortag bekannt waren und der Schluss die Unterkante unterschreitet.
+Eine erst heute berechnete Linie wird nicht rückwirkend als Bruchsignal
+verkauft. Aktuell neu berechnete Bänder sind Beobachtungsreferenzen, keine
+rückwirkenden Handelssignale.
+
+Kursabstand zur nächsten Gegenmarke ist weder Kursziel noch CRV. Ohne Beleg
+wird Spielraum als unbekannt ausgewiesen. Ein enger oder negativer Abstand
+zur Bestätigungsmarke wird als geringer Spielraum hervorgehoben. Bei einer
+noch nicht zurückeroberten Widerstandszone ist die bullische Invalidierung
+nur eine Bedingung für eine spätere, noch unbestätigte Ausbruchsidee.
+
+Die neue Lesart verändert keine Scores, Einstiege, Stops, Ziele oder
+Trade-Freigaben. Sie aktiviert keinen Wächter und erzeugt keine Orders.
+Die Auswahl Einstieg/Position betrifft nur den Erklärungstext.

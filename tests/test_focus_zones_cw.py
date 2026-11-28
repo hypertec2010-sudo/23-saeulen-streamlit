@@ -111,7 +111,7 @@ def test_pipeline_and_screener_and_analysis_are_wired_without_new_requests():
     root=Path(__file__).parents[1];source=(root/'legacy_app.py').read_text()
     assert 'result["focus_zones_pkg"] = build_focus_zones(result, structure_builder=build_chart_structures)' in source
     assert 'render_focus_zones(st, result.get("focus_zones_pkg"))' in source
-    assert '"Fokus-Zone", "Volatilität"' in source
+    assert '"Fokus-Zone", "Fokus-Lesart", "Volatilität"' in source
     monitor=(root/'modules/live_monitor.py').read_text()
     assert '"Fokus-Zone": focus_brief(_focus_cw)' in monitor
     assert '"__focus_zones"}' in monitor
@@ -152,6 +152,7 @@ def test_focus_ui_renders_evidence_and_plot():
         def expander(self,*args,**kwargs):return self
         def __enter__(self):return self
         def __exit__(self,*args):pass
+        def radio(self,label,options,**kwargs):return options[0]
         def caption(self,*args):pass
         def write(self,*args):pass
         def info(self,*args):pass

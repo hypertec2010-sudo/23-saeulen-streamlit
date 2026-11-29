@@ -6,8 +6,8 @@ have bounded total price width; adjacent pivot episodes count only once.
 """
 import pandas as pd
 
-from modules.trade_watch import number, utc, market_for
-from modules.watch_setups import completed_day
+from modules.trade_watch import number, utc
+from modules.chart_markets import market_for, completed_day, metadata, daily_frame, verified_sessions, continuous_sessions
 
 POLICY = 'support_map_v30.21ck'
 
@@ -37,9 +37,10 @@ def build_support_map(result, *, now=None):
     try:
         ticker=str(r.get('ticker') or r.get('Ticker') or '').upper().strip()
         market=market_for(ticker)
+        base.update(metadata(market))
         expected=completed_day(current,market)
         base['expected_date']=expected.isoformat()
-        source=r.get('df')
+        source=daily_frame(r.get('df'),market)
         required=['Open','High','Low','Close']
         if (not isinstance(source,pd.DataFrame) or isinstance(source.columns,pd.MultiIndex)
                 or not isinstance(source.index,pd.DatetimeIndex) or source.index.hasnans
@@ -49,10 +50,12 @@ def build_support_map(result, *, now=None):
         dates=list(source.index.date)
         if len(set(dates))!=len(dates):
             return unavailable('Mehrere Tageskerzen je Datum; keine eindeutige Basis.')
-        today=current.tz_convert('America/New_York' if market=='US' else 'Europe/Berlin').date()
+        today=current.tz_convert(base['timezone']).date()
         if any(d>today for d in dates):
             return unavailable('Kursdaten enthalten zukünftige Tagesdaten.')
         frame=source.loc[[d<=expected for d in dates],required].tail(520).copy()
+        if not verified_sessions(list(frame.index.date),market,today.year):
+            return unavailable('Tagesdaten enthalten Kerzen außerhalb verifizierter Börsensitzungen oder des Kalenderbereichs.')
         if len(frame)<60:
             return unavailable('Mindestens 60 abgeschlossene Tageskerzen erforderlich.')
         frame=frame.apply(pd.to_numeric,errors='coerce')
@@ -62,7 +65,11 @@ def build_support_map(result, *, now=None):
         if not valid.all():
             return unavailable('Ungültige OHLC-Werte in der verwendeten Historie.')
         gaps=[(b-a).days for a,b in zip(frame.index.date[:-1],frame.index.date[1:])]
-        if max(gaps)>10 or sum(g<=4 for g in gaps)/len(gaps)<.7:
+        if market in {'US','XETRA'}:
+            continuous=max(gaps)<=10 and sum(g<=4 for g in gaps)/len(gaps)>=.7
+        else:
+            continuous=continuous_sessions(list(frame.index.date),market,today.year)
+        if not continuous:
             return unavailable('Tageshistorie lückenhaft oder keine tägliche Kursreihe.')
         quote=number(r.get('price'))
         price=quote if quote is not None and quote>0 else float(frame.Close.iloc[-1])

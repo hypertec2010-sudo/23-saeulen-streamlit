@@ -11,7 +11,8 @@ def daily_basis(result, now=None):
     context = build_support_map(result, now=now)
     if not context.get('available'):
         return None, context
-    source = result['df']
+    from modules.chart_markets import daily_frame
+    source = daily_frame(result['df'], context.get('market','US'))
     return source.loc[source.index.date <= pd.Timestamp(context['basis_date']).date()].tail(260).copy(), context
 
 

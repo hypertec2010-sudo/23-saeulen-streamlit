@@ -1,0 +1,78 @@
+CHSM v30.21cz · Patch auf v30.21cy · 29.11.2026
+
+App beenden und Projekt sichern. ZIP-Inhalt in den Projektordner entpacken,
+gleichnamige Dateien ersetzen, neue Module und Tests übernehmen.
+NEUE ABHÄNGIGKEIT installieren, im bisherigen Python-/App-Environment:
+
+python -m pip install exchange-calendars==4.13.3
+
+Alternativ im Deployment die aktualisierten requirements.txt installieren
+lassen. Anforderungen für CI/Tests ebenfalls ergänzt. Danach App neu starten;
+Versionsanzeige v30.21cz. Die Kalenderdaten liegen lokal im Python-Paket;
+es gibt dafür keine zusätzlichen Yahoo-Aufrufe. Ohne passenden Kalender
+werden neue Börsen ausdrücklich gesperrt; USA/Xetra bleiben verfügbar.
+
+Wo verwenden:
+- Sofortanalyse / Chartanalyse: alle sechs unabhängigen Tagesformationen.
+- Watchlist-Screener: Chartmuster-Kurz und ausführliche Musteransicht.
+- Kandidatenradar: Suchprofil Chartmuster, vorhandene Europa-Listen oder
+  Eigene Liste. Dort eindeutige Yahoo-Ticker mit Börsenkürzel eingeben.
+- Neue Übersicht Unterstützte Börsen für Tagesmuster mit Kürzeln/Zeitzonen.
+- Bereits gespeicherte Scans werden nicht rückwirkend neu ausgewertet.
+  Gewünschte Werte nach Installation bewusst einmal neu scannen.
+
+27 zusätzliche Börsenplätze:
+.L London                 .SW SIX/Schweiz
+.PA Paris                 .AS Amsterdam
+.MI Mailand               .MC Madrid
+.BR Brüssel               .LS Lissabon
+.VI Wien                  .ST Stockholm
+.CO Kopenhagen            .HE Helsinki
+.OL Oslo                  .WA Warschau
+.TO Toronto               .V TSX Venture
+.AX Australien            .NZ Neuseeland
+.HK Hongkong              .T Tokio
+.SI Singapur              .KS Südkorea/KRX
+.TW Taiwan/TWSE           .BO Indien/BSE
+.SS China/Shanghai        .SA Brasilien/B3
+.MX Mexiko/BMV
+
+Beispiele für die Schreibweise, keine Anlageempfehlung oder Listinggarantie:
+SHEL.L, NESN.SW, MC.PA, ASML.AS, RACE.MI, 7203.T, 0700.HK, BHP.AX.
+Die Notierung wird nicht automatisch gewechselt. Unbekannte Suffixe, z. B.
+.NS oder .SZ, bleiben gesperrt, da hierfür in der verwendeten Bibliothek
+kein eigener passender Kalender vorliegt. Keine automatische Abbildung auf
+BSE bzw. Shanghai. Kurse bleiben in der Einheit der gewählten Datenquelle;
+London ist insbesondere nicht pauschal GBP statt GBp, keine Währungsumrechnung.
+
+Zeit-/Datenregeln:
+- Lokale Börsenzeitzone, Feiertage und verkürzte Sitzungen für neue Märkte
+  aus exchange_calendars 4.13.3. Session Close plus 30 Minuten Puffer.
+- Noch laufende Tageskerzen bestätigen oder verwerfen keine Tagesformation.
+- Zeitzonenbehaftete Tagesstempel werden vor der Datumsauswertung in die
+  lokale Börsenzeitzone umgerechnet; ursprüngliche Kursdaten bleiben unverändert.
+- Kerzen außerhalb verifizierter Sitzungen werden gesperrt. Feiertagslücken
+  gelten nicht pauschal als Datenfehler; echte fehlende Börsensitzungen werden
+  geprüft. Mindestens 60 gültige abgeschlossene Tageskerzen wie bisher.
+- Manche Kalender haben begrenzte veröffentlichte Feiertagshorizonte.
+  Unbekannte Jahre führen zur Sperre, nicht zu einer Werktags-Schätzung.
+  Geprüfter Kalenderstand: 2026. Börsen-Sonderschließungen bleiben abhängig
+  von Aktualität und Vollständigkeit der Bibliotheksregeln.
+- Die bestehenden USA-/Xetra-Regeln und Formationengeometrien bleiben erhalten.
+- Abschlusspuffer ist kein Nachweis, dass der Provider einen endgültigen
+  Tagesstand geliefert hat; die UI kennzeichnet diese Grenze weiterhin.
+
+Die gemeinsame Tagesbasis erweitert außerdem Unterstützungskarte, Fibonacci
+und Fokus-Zonen. Dadurch können zuvor fehlende weiche Chart-Kontexte für
+neue Märkte erscheinen und bestehende Konfluenzlesarten beeinflussen.
+
+Trade-Wächter und Muster-Wächter bleiben USA/Xetra; keine Ausweitung des
+Intraday-Betriebs, kein automatisches Aktivieren und keine neuen Orderregeln.
+Bei neuen Märkten wird keine Muster-Wächter-Übernahme angeboten. Die alte
+allgemeine Meldung Chartprüfung nicht möglich wird bei dieser Wächtergrenze
+klar als Übernahmegrenze des Trade-Wächters bezeichnet; unabhängige
+Tagesformationen werden trotzdem geprüft.
+
+Die Verifikation nutzt synthetische Formationengeometrien auf echten lokalen
+Kalendersitzungen, keine aktuellen Yahoo-Kursdownloads. Datenverfügbarkeit
+und korrekte Ticker müssen im normalen App-Betrieb beobachtet werden.

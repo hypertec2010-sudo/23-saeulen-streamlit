@@ -5,7 +5,13 @@ from modules.trade_watch_ui import shown_time
 
 def render_capture(st,payload,hits,*,manager,fresh):
     if manager is None:return
-    eligible=[h for h in hits if fresh and not h['evidence'].get('stale') and not h['pattern'].get('projection_touched')]
+    from modules.trade_watch import market_for as watcher_market_for
+    def watcher_supported(hit):
+        try:watcher_market_for(hit['ticker']);return True
+        except ValueError:return False
+    if any(not watcher_supported(h) for h in hits):
+        st.caption('Weitere Börsen: Tagesmuster werden erkannt. Der Muster-Wächter unterstützt weiterhin nur USA und Xetra.')
+    eligible=[h for h in hits if watcher_supported(h) and fresh and not h['evidence'].get('stale') and not h['pattern'].get('projection_touched')]
     if not eligible:return
     st.markdown('**Formationen für den Muster-Wächter vormerken**')
     selected=st.multiselect('Konkrete Muster auswählen',list(range(len(eligible))),

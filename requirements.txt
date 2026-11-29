@@ -55,3 +55,6 @@ plotly
 yfinance
 
 curl_cffi
+
+# Local daily calendars for international chart patterns
+exchange-calendars==4.13.3

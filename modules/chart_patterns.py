@@ -206,11 +206,12 @@ def build_chart_patterns(result, *, now=None, daily_context=None):
     r=result or {};ticker=str(r.get('ticker') or r.get('Ticker') or '').upper().strip()
     context=daily_context if isinstance(daily_context,dict) and daily_context.get('ticker')==ticker else build_support_map(r,now=now)
     base=dict(policy=POLICY,ticker=ticker,available=False,patterns=[],chart=[],basis_date=context.get('basis_date',''),
-              stale=bool(context.get('stale')),currency=context.get('currency',''),reason='')
+              stale=bool(context.get('stale')),market=context.get('market',''),market_name=context.get('market_name',''),timezone=context.get('timezone',''),calendar=context.get('calendar',''),calendar_version=context.get('calendar_version',''),currency=context.get('currency',''),reason='')
     if not context.get('available'):
         return {**base,'reason':context.get('reason') or 'Tagesbasis fehlt.',
                 'patterns':[_empty(k,context.get('reason') or 'Tagesbasis fehlt.','blocked') for k in KINDS]}
-    source=r['df'];dates=list(source.index.date)
+    from modules.chart_markets import daily_frame
+    source=daily_frame(r['df'],context.get('market','US'));dates=list(source.index.date)
     cutoff=pd.Timestamp(context['basis_date']).date()
     f=source.loc[[d<=cutoff for d in dates]].tail(260).copy()
     data={k:pd.to_numeric(f[k],errors='coerce').astype(float).tolist() for k in ['Open','High','Low','Close']}

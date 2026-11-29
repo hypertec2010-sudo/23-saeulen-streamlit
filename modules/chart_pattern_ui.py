@@ -89,6 +89,8 @@ def pattern_figure(package,pattern,*,window='Musterfokus',show_levels=True,show_
 def render_chart_patterns(st,package,*,key='chart_patterns'):
     p=package or {}
     with st.expander('Chartmuster · unabhängig vom Trade-Wächter',expanded=False):
+        if isinstance(package,dict) and package.get('market_name'):
+            st.caption('Tagesmuster · '+package['market_name']+' · '+str(package.get('timezone') or '')+' · Kurs-/Volumeneinheit laut Datenquelle')
         if not p.get('available'):
             st.info(p.get('reason') or 'Musterbeleg fehlt; neu analysieren.')
             if p.get('patterns'):st.dataframe(pd.DataFrame(pattern_rows(p)),hide_index=True,use_container_width=True)

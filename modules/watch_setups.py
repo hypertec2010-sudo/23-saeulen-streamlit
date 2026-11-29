@@ -448,6 +448,8 @@ def detect(result, *, now=None, hard_gate=False):
             "chart": [dict(date=idx.date().isoformat(), **{k: float(row[k]) for k in required})
                       for idx, row in data.tail(65).iterrows()] if phase != "none" else []})
     except (ValueError, TypeError, KeyError, IndexError, OverflowError) as exc:
+        if "US-Aktienticker und Xetra" in str(exc):
+            return blocked("unreadable", "Übernahme in den Trade-Wächter nur für USA/Xetra. Die unabhängige Tagesmuster-Erkennung unterstützt weitere Börsen; siehe Chartmuster-Kurz und Chartmuster-Details.")
         return blocked("unreadable", "Chartprüfung nicht möglich: " + str(exc)[:180])
 
 

@@ -124,6 +124,11 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         limit = _select(st, "Karten anzeigen", [5, 10, 15, 20], "radar_v3021_limit", 5)
     st.session_state["radar_universe"] = universe
     st.session_state["radar_screening_style"] = style
+    if style == "Chartmuster":
+        with st.expander("Unterstützte Börsen für Tagesmuster", expanded=False):
+            from .chart_markets import catalog_rows
+            st.caption("USA und Xetra sowie die folgenden Börsen. Vorhandene Europa-Listen oder Eigene Liste mit eindeutigen Yahoo-Tickern verwenden. Keine Umstellung auf eine andere Notierung.")
+            st.dataframe(catalog_rows(), hide_index=True, use_container_width=True)
     custom = ""
     if universe == "Eigene Liste":
         custom = st.text_area("Ticker oder Firmennamen, mit Zeilenumbruch oder Komma getrennt", key="radar_v3021_custom",

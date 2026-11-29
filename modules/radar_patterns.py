@@ -71,7 +71,7 @@ def render_pattern_radar(st, payload, *, fresh, limit, navigate, manager=None):
     direction=st.selectbox('Musterrichtung',['Alle',1,-1],format_func=lambda v:{1:'Bullisch',-1:'Bärisch'}.get(v,v),key='radar_patterns_direction')
     kind=st.selectbox('Formation',['Alle']+list(KINDS),format_func=lambda v:KINDS[v][0] if v in KINDS else v,key='radar_patterns_kind')
     hits=pattern_hits(payload,phase=phase,direction=direction,kind=kind)
-    table=[dict(Ticker=h['ticker'],Muster=h['pattern']['name'],Richtung='Bullisch' if h['pattern']['direction']==1 else 'Bärisch',
+    table=[dict(Ticker=h['ticker'],Markt=h['evidence'].get('market_name',''),Muster=h['pattern']['name'],Richtung='Bullisch' if h['pattern']['direction']==1 else 'Bärisch',
         Status=PHASES[h['pattern']['phase']],Tagesbasis=h['evidence'].get('basis_date'),
         Datenstand='Historisch' if h['evidence'].get('stale') or not fresh else 'Aktuell',
         Bezugslinie=h['pattern'].get('boundary_now'),

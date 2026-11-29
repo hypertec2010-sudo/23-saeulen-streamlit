@@ -100,7 +100,7 @@ def test_invalid_data_are_explained_without_fabricated_zones(change):
     elif change=='no_ohlc':r['df']=f[['Close']]
     elif change=='gap':f.index=list(f.index[:70]-pd.Timedelta(days=30))+list(f.index[70:])
     elif change=='weekly':f.index=pd.date_range(end='2026-11-06',periods=len(f),freq='7D')
-    elif change=='foreign':r['ticker']='SHEL.L'
+    elif change=='foreign':r['ticker']='TEST.UNKNOWN'
     p=build_support_map(r,now=NOW)
     assert not p['available'] and p['reason'] and not p['zones']
 

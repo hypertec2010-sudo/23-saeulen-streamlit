@@ -1,0 +1,16 @@
+1106 Tests bestanden, 1 bekannte CI-Ausnahme. 318 gezielte Tests bestanden,
+dieselben 318 mit Pandas 3.0.2 erfolgreich. Regressionsskript erfolgreich.
+214 neue Fälle: alle sechs bestätigten Geometrien auf jedem der 27 neuen
+Börsenplätze (162 Fälle), laufende Kerzen an jedem Börsenschluss inkl. Puffer
+(27 Fälle), Feiertage (10), Sommerzeit/verkürzte Sitzungen (5), lokale Datums-
+interpretation, legale chinesische Feiertagslücken vs. echte Datenlücken,
+Sperre von Feiertagskerzen/unklaren Suffixen, fehlende Kalenderabhängigkeit,
+Kalenderhorizont ohne Werktagsfallback, lokale Mitternacht in Asien, gemeinsame
+Fokus-/Supportbasis ohne Währungsraten, Radar mit genau einem vorhandenen
+Tagesabruf je gewähltem Symbol und klare Trade-Wächter-Abgrenzung.
+Bisherige Foreign-Rejection-Prüfung nutzt nun TEST.UNKNOWN statt des neu
+unterstützten SHEL.L; sonstige Invalid-Datenfälle unverändert.
+
+Die bekannte Ausnahme betrifft die schon im Ausgangsprojekt fehlende Datei
+.github/workflows/quality.yml; kein bestandener CI-/Deploymentnachweis.
+Keine belastenden Yahoo-Live-Scans und kein empirischer Profitabilitätsnachweis.

@@ -17734,6 +17734,12 @@ def _v3021ah_attach_shared_signal_packages(result):
         result["focus_zones_pkg"] = {"policy": "focus_zones_v30.21cw", "available": False, "zones": [],
                                    "reason": "Fokus-Zonen derzeit nicht berechenbar; übrige Analyse bleibt verfügbar."}
 
+    from modules.early_reversal import build_early_reversal
+    try:
+        result["early_reversal_pkg"] = build_early_reversal(result)
+    except Exception:
+        result["early_reversal_pkg"] = None
+
     existing_timing = result.get("timing_action_confidence_pkg")
     existing_conf = result.get("trigger_confluence_pkg")
     existing_source = str(
@@ -21550,7 +21556,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                 # v30.4a: Trader-Pfad direkt hinter Kurs/Titel sichtbar machen,
                                 # damit die taktischen Werte im breiten Live-Screener nicht
                                 # hinter Shadow-/Diagnosespalten verschwinden.
-                                "Ampel", "Umfeldrisiko", "Ticker", "Name", "Umfeld-Grund", "Umfeld-Datenstand", "Umfeld-Snapshot", "Kurs", "Trader-Ziel", "Harvest-Score", "Chop-Risk", "Trader-Modus", "Setup-Stärke", "Handlungs-Score", "Invalidierung-Detail", "Freigabe-Check", "Nicht bewertete Komponenten", "Stop-Diagnose", "Live-Score", "Shadow-Ampel", "Shadow-Abweichung", "Guarded Engine-Score", "Engine-Empfehlung", "Volatilität", "Datenqualität", "Relative Stärke", "RS-Dynamik", "Benchmark", "Primärbenchmark-Status", "Benchmark-Fallback-Grund", "Volatilitätsregime", "Marktregime", "Kontext-Anpassung", "Engine-Score", "Kontext-Verlässlichkeit", "Score-Treiber", "Score-Bremsen", "Aktive Einstiegsgates", "Gate-Details",
+                                "Ampel", "Ticker", "Name", "Frühe Drehung", "Früh-Grund", "Umfeldrisiko", "Umfeld-Grund", "Umfeld-Datenstand", "Umfeld-Snapshot", "Kurs", "Trader-Ziel", "Harvest-Score", "Chop-Risk", "Trader-Modus", "Setup-Stärke", "Handlungs-Score", "Invalidierung-Detail", "Freigabe-Check", "Nicht bewertete Komponenten", "Stop-Diagnose", "Live-Score", "Shadow-Ampel", "Shadow-Abweichung", "Guarded Engine-Score", "Engine-Empfehlung", "Volatilität", "Datenqualität", "Relative Stärke", "RS-Dynamik", "Benchmark", "Primärbenchmark-Status", "Benchmark-Fallback-Grund", "Volatilitätsregime", "Marktregime", "Kontext-Anpassung", "Engine-Score", "Kontext-Verlässlichkeit", "Score-Treiber", "Score-Bremsen", "Aktive Einstiegsgates", "Gate-Details",
                                 "Trade-State", "Status", "Signal-Stabilität", "Bestätigungen",
                                 # v30.21an: CRV-Entscheidung kompakt und direkt lesbar.
                                 # Die lange CRV-Basis bleibt in Diagnose/Details, damit die
@@ -21939,6 +21945,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                     pass
 
                             if _live_view_v3021l == "📡 Live-Screener":
+                                from modules.early_reversal_ui import LEGEND as _early_legend_da
+                                st.caption(_early_legend_da)
                                 for _col in live_display_df.columns:
                                     live_display_df[_col] = live_display_df[_col].apply(_v243_clean_cell)
                                 if "Trader-Ziel" in live_display_df.columns:
@@ -22035,6 +22043,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         _crv_v2842 = html.escape(_v243_clean_cell(_mobile_row_v2842.get("CRV jetzt") or _mobile_row_v2842.get("CRV")))
                                         _analysis_stop_bv = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Analyse-Stop")))
                                         _support_brief_cl = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Support-Kurz") or "Neu scannen"))
+                                        _early_label_da = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Frühe Drehung") or "Neu scannen"))
+                                        _early_reason_da = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Früh-Grund") or ""))
                                         _focus_reading_cx = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Fokus-Lesart") or "Neu scannen"))
                                         _focus_brief_cw = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Fokus-Zone") or "Neu scannen"))
                                         _patterns_brief_cm = html.escape(_v243_clean_cell(_mobile_row_v2842.get("Chartmuster-Kurz") or "Neu scannen"))
@@ -22066,6 +22076,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                                 <div class="v304a-trader-wide"><span class="v2842-mobile-label">Trader-Modus · Chop</span><span class="v304a-trader-value">{_trader_mode_v304} · {_chop_v304b}</span></div>
                                               </div>
                                               <div class="v2842-mobile-grid">
+                                                <div><span class="v2842-mobile-label">Frühe Drehung</span>{_early_label_da}</div>
+                                                <div><span class="v2842-mobile-label">Früh-Grund</span>{_early_reason_da}</div>
                                                 <div><span class="v2842-mobile-label">Kurs</span>{_price_v2842}</div>
                                                 <div><span class="v2842-mobile-label">Support</span>{_support_brief_cl}</div>
                                                 <div><span class="v2842-mobile-label">Chartmuster</span>{_patterns_brief_cm}</div>
@@ -22267,7 +22279,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                     # fields out of the visible screener. Keep the operative data
                                     # untouched and expose the four user-facing CRV fields here.
                                     _compact_cols_v3021l = [
-                                        "Ampel", "Umfeldrisiko", "Ticker", "Name", "Umfeld-Grund", ("Setup-Stärke" if "Setup-Stärke" in _desktop_live_display_v304a.columns else "Live-Score"), "Priorität",
+                                        "Ampel", "Ticker", "Name", "Frühe Drehung", "Früh-Grund", "Umfeldrisiko", "Umfeld-Grund", ("Setup-Stärke" if "Setup-Stärke" in _desktop_live_display_v304a.columns else "Live-Score"), "Priorität",
                                         "Decision-Confidence", "Kurs", "Support-Kurz", "Chartmuster-Kurz", "Fokus-Zone", "Fokus-Lesart", "Volatilität",
                                         "Chartsetup", "Chartsetup-Phase", "Analyse-Stop", "CRV jetzt", "CRV Entry", "CRV-Einordnung", "Freiraum", "CRV-Ziel",
                                         "Entry-Abstand", "Plan-Status", "Kerntrigger", "Status", "Harvest-Ampel",
@@ -22278,12 +22290,15 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
 
                                     _live_filter_v3021l = st.radio(
                                         "Screener-Filter",
-                                        ["Alle", "🟢 Grün", "🟡 Gelb", "🔴 Rot", "🔎 Setup planen", "🎯 Jetzt prüfen"],
+                                        ["Alle", "↗ Frühe Drehung", "🟢 Grün", "🟡 Gelb", "🔴 Rot", "🔎 Setup planen", "🎯 Jetzt prüfen"],
                                         horizontal=True,
                                         key="v3021l_live_table_filter",
                                         label_visibility="collapsed",
                                     )
-                                    if _live_filter_v3021l == "🟢 Grün" and "Ampel" in _desktop_live_display_v304a.columns:
+                                    if _live_filter_v3021l == "↗ Frühe Drehung":
+                                        from modules.early_reversal import early_candidates
+                                        _desktop_live_display_v304a = early_candidates(_desktop_live_display_v304a).reset_index(drop=True)
+                                    elif _live_filter_v3021l == "🟢 Grün" and "Ampel" in _desktop_live_display_v304a.columns:
                                         _desktop_live_display_v304a = _desktop_live_display_v304a[_desktop_live_display_v304a["Ampel"].astype(str) == "🟢"].reset_index(drop=True)
                                     elif _live_filter_v3021l == "🟡 Gelb" and "Ampel" in _desktop_live_display_v304a.columns:
                                         _desktop_live_display_v304a = _desktop_live_display_v304a[_desktop_live_display_v304a["Ampel"].astype(str) == "🟡"].reset_index(drop=True)
@@ -22364,6 +22379,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         height=min(520, 42 * len(_desktop_rescan_editor_v3021e) + 55),
                                         disabled=[c for c in _desktop_rescan_editor_v3021e.columns if c != "🔄"],
                                         column_config={
+                                            "Frühe Drehung": st.column_config.TextColumn("Frühe Drehung", help="Unabhängige Tages-Frühindikation nach Schwäche. Grün bedeutet mehrere frühe Signale, keine Kauf- oder Trendwechselfreigabe."),
+                                            "Früh-Grund": st.column_config.TextColumn("Früh-Grund", help="Kurs, Momentum, Volumen und Umkehrmuster zählen jeweils nur einmal. Keine Voraussetzung einer steigenden MA50."),
                                             "Setup-Stärke": st.column_config.TextColumn(
                                                 "Setup-Stärke", help="Gewichtete Komponenten vor Freigabe-Abzügen; kann Standardwerte enthalten. Die Ampel zeigt die separate Handelsfreigabe."),
                                             "Fokus-Lesart": st.column_config.TextColumn("Fokus-Lesart", help="Wenn-dann-Einordnung der gespeicherten Tagesbasis, keine Trade-Freigabe."),
@@ -29227,6 +29244,9 @@ if result is not None:
                 _ma_cross_pkg_v3021aq = {"available": False, "pairs": {}, "summary": "MA-Cross nicht berechenbar."}
         from modules.chart_ma_table import render_moving_averages
         render_moving_averages(st, result)
+        from modules.early_reversal_ui import render_package as _render_early_da
+        with st.expander("Frühe Drehung · Tagesindikation", expanded=False):
+            _render_early_da(st, result.get("early_reversal_pkg"))
         from modules.focus_zone_ui import render_focus_zones
         render_focus_zones(st, result.get("focus_zones_pkg"))
         st.markdown("##### MA-Cross / Trendbestätigung")

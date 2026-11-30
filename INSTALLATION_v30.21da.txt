@@ -1,0 +1,75 @@
+CHSM v30.21da · Patch auf v30.21cz · 30.11.2026
+
+App beenden und Projekt sichern. ZIP-Inhalt in den Projektordner entpacken,
+gleichnamige Dateien ersetzen und neue Module/Tests übernehmen. Danach
+App neu starten; Versionsanzeige v30.21da. Keine neuen Python-Abhängigkeiten
+gegenüber cz. Für internationale Märkte bleibt dessen Kalenderpaket erforderlich.
+
+WICHTIG: Gewünschte Watchlist einmal manuell aktualisieren, um die neuen
+Frühhinweise aus den vorhandenen Analyse-Tagesdaten zu berechnen und zu speichern.
+Alte Ergebniszeilen ohne Frühpaket erscheinen als Nicht prüfbar / Neu scannen.
+Das Update selbst startet keinen Scan und aktiviert keinen Wächter.
+
+Im Live-Screener:
+- Neue Spalte Frühe Drehung unmittelbar bei Ticker/Name und separater Hauptampel.
+- Früh-Grund nennt die beitragenden Hinweise.
+- Filter ↗ Frühe Drehung zeigt gelbe und grüne Frühhinweise unabhängig davon,
+  ob die normale Hauptampel rot ist. Bestehende Grün/Gelb/Rot-Filter beziehen
+  sich weiterhin auf die Hauptampel.
+- Mobile Karten zeigen dieselbe Frühampel und denselben Grund.
+- Frühe Drehung · Gründe und nächste Prüfung öffnet Tagesbelege, Trendkontext
+  und Beobachtungsmarke. In der Sofortanalyse ebenfalls eine eigene Detailansicht.
+
+Bedeutung:
+Weiß: kein aktueller Drehhinweis, veraltete Daten oder nicht prüfbar (jeweils
+      im Text unterschieden).
+Gelb: erste Kursstabilisierung mit mindestens einer zusätzlichen Hinweisart.
+Grün: mehrere frühe Signale mit konkreter Kursbestätigung. Keine Kaufampel.
+Orange: bereits weit gelaufene Erholung; nicht als günstigen frühen Einstieg lesen.
+Rot: neues 20-Tage-Schlusstief und weiter schwache Kurslage.
+
+Die normale Hauptampel, Investment-/Trading-Scores, Grade, Earnings-Gates,
+CRV, Einstieg, Stop, Ziel, Paketplanung und Trade-Freigaben werden durch das
+Frühpaket nicht verändert. Eine rote Hauptampel kann zusammen mit einer grünen
+Frühampel erscheinen: frühe Gegenbewegung in einem weiterhin schwachen Trend.
+Es wird keine steigende MA50 für Frühhinweise verlangt.
+
+Berechnung: feste gemeinsame abgeschlossene Tagesbasis aus bereits geladenen
+OHLCV-Daten, einschließlich der unterstützten internationalen Börsenkalender.
+Keine zusätzlichen Intraday-, Benchmark-, Fundamental- oder Yahoo-Abfragen.
+Die zeitliche Finalität der tatsächlich gelieferten Providerkerze bleibt wie
+bei der bisherigen Tagesmusterprüfung eine Grenze; die UI zeigt die Tagesbasis.
+
+Vier Hinweisarten, jeweils nur einmal gezählt:
+1. Kurs: positive Tagesreaktion mit höherem Tief oder ausgeprägtem unteren
+   Docht; alternativ frischer Schluss über vorherigem 5-Tage-Hoch oder zwei
+   Schlüsse über EMA10 nach einer Kreuzung innerhalb der letzten drei Tage.
+2. Momentum: RSI14-Erholung aus schwachem Bereich, seit zwei Tagen steigendes
+   MACD-Histogramm mit vorher negativem Anteil oder bestätigte bullische
+   RSI-Divergenz. RSI/MACD/Divergenz sind zusammen EINE Hinweisart.
+3. Volumen: positive Tageskerze mit mindestens 1,3x Durchschnitt der vorherigen
+   20 Tage. Fehlendes, nullwertiges oder ungültiges Volumen zählt nicht positiv.
+4. Umkehrmuster: Doppelboden oder inverse SKS nahe ihrer Bestätigungslinie
+   (höchstens 3 Prozent entfernt) bzw. innerhalb der letzten fünf Sitzungen
+   bestätigt, sofern Projektion nicht bereits verbraucht. Bullenflaggen sind
+   Fortsetzungsmuster und werden hier nicht als neue Bodendrehung gezählt.
+
+Ein niedriger RSI allein erzeugt kein positives Signal. Bestätigte Divergenz-
+pivots benötigen drei rechte Tageskerzen. Veraltete Daten zeigen keine aktive
+positive Frühampel. Frische neue Schlusstiefs haben Vorrang.
+
+Heuristische Regeln: schwacher Kontext = Kurs unter MA50 oder fallende MA50
+oder mindestens 8 Prozent Rücklauf vom 20-Tage-Hoch. RSI14 aus einfachen
+14-Tage-Mitteln, inklusive korrekter 0/50/100-Sonderfälle; kein Wilder-RSI.
+RSI steigt aus <40 um >=5 Punkte auf >=35; MACD-Histogramm steigt zwei Tage
+um zusammen mindestens 0,03 ATR, zuletzt mit negativem Anteil. Divergenz:
+letzte zwei bestätigte Tiefs mindestens fünf Tage auseinander, zweites Tief
+mindestens 0,5 Prozent tiefer und RSI mindestens fünf Punkte höher, maximal
+14 Tage alt. Orange bei mehr als 2 ATR über EMA10 oder mehr als 3 ATR und
+mindestens 6 Prozent Anstieg in drei Sitzungen. Neue Schlusstiefs werden mit
+0,1 ATR Toleranz gelesen. Diese Grenzen sind Startheuristiken, nicht empirisch
+validierte optimale Parameter und keine Trefferwahrscheinlichkeiten.
+
+Earnings innerhalb sieben Tagen und nahe Widerstandsbereiche bleiben als
+zusätzliche Hinweise in den Details sichtbar. Strukturreferenz ist das Tief
+der letzten fünf abgeschlossenen Tage, keine automatische Stop-Order.

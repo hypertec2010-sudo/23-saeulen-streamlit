@@ -2257,7 +2257,13 @@ def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen"
     from modules.focus_zones import focus_brief
     _focus_cw = r.get("focus_zones_pkg")
     from modules.focus_reading import reading_brief
+    from modules.early_reversal import build_early_reversal,fields as early_fields,POLICY as EARLY_POLICY
+    _early_da = r.get("early_reversal_pkg")
+    if not isinstance(_early_da,dict) or _early_da.get("policy")!=EARLY_POLICY or _early_da.get("basis_date")!=_support_map_ck.get("basis_date"):
+        _early_da = build_early_reversal(r,daily_context=_support_map_ck,pattern_package=_chart_patterns_cm)
     return {
+        "__early_reversal": _early_da,
+        **early_fields(_early_da),
         "__chart_patterns": _chart_patterns_cm,
         "__focus_zones": _focus_cw,
         "Fokus-Zone": focus_brief(_focus_cw),
@@ -3252,7 +3258,7 @@ def apply_live_watchlist_status_history_v220(live_df, *, watchlist_name="", styl
                           if str(c).startswith("__")
                           and not str(c).startswith("__pkg_")
                           and not str(c).startswith("__diag_")
-                          and str(c) not in {"__env_sector", "__env_industry", "__env_stock", "__risk_basis", "__watch_setup", "__support_map", "__chart_patterns", "__focus_zones"}]:
+                          and str(c) not in {"__env_sector", "__env_industry", "__env_stock", "__risk_basis", "__watch_setup", "__support_map", "__chart_patterns", "__focus_zones", "__early_reversal"}]:
         if _internal_col in enriched.columns:
             enriched = enriched.drop(columns=[_internal_col])
     from modules.support_map import attach_support_briefs
@@ -3261,6 +3267,8 @@ def apply_live_watchlist_status_history_v220(live_df, *, watchlist_name="", styl
     enriched = attach_pattern_briefs(enriched)
     from modules.focus_reading import attach_focus_readings
     enriched = attach_focus_readings(enriched)
+    from modules.early_reversal import attach_fields as attach_early_fields
+    enriched = attach_early_fields(enriched)
     # Signal-Stabilität und Bestätigungen direkt neben Status platzieren, falls Pandas sie ans Ende gesetzt hat.
     if "Signal-Stabilität" in enriched.columns:
         col_vals = enriched.pop("Signal-Stabilität")

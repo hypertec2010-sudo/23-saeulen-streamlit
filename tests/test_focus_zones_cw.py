@@ -114,7 +114,7 @@ def test_pipeline_and_screener_and_analysis_are_wired_without_new_requests():
     assert '"Fokus-Zone", "Fokus-Lesart", "Volatilität"' in source
     monitor=(root/'modules/live_monitor.py').read_text()
     assert '"Fokus-Zone": focus_brief(_focus_cw)' in monitor
-    assert '"__focus_zones"}' in monitor
+    assert '"__focus_zones", "__early_reversal"}' in monitor
     imports=ast.parse((root/'modules/focus_zones.py').read_text())
     assert not any(isinstance(n,ast.Import) and any(a.name in ('yfinance','requests') for a in n.names) for n in ast.walk(imports))
 

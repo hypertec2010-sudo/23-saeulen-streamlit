@@ -112,6 +112,8 @@ def render_capture(st, frame, *, key="watch_screener"):
     from modules.watch_setups import validate, evidence_valid, diagnostic_tables
     if not isinstance(frame, pd.DataFrame) or frame.empty or "Ticker" not in frame:
         return
+    from modules.early_reversal_ui import render_screener as render_early_reversal
+    render_early_reversal(st, frame)
     from modules.support_map import render_screener_supports
     render_screener_supports(st, frame)
     from modules.chart_pattern_ui import render_screener_patterns

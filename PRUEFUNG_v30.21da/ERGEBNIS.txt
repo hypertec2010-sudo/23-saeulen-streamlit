@@ -1,0 +1,22 @@
+Gesamtlauf: 1140 bestanden, eine überholte Speicherfeld-Quelltextprüfung
+fehlgeschlagen, 1 bekannte CI-Ausnahme. Die Prüfung erwartete __focus_zones
+als letztes erlaubtes Speicherfeld. Sie wurde auf das zusätzliche Feld
+__early_reversal erweitert; anschließend alle 14 Fokus-Tests bestanden.
+Damit sind die 1141 eindeutigen Fälle erfolgreich geprüft. Produktivcode
+gegenüber dem Gesamtlauf unverändert; kein erneuter vollständiger Lauf nach
+der reinen Testkorrektur. 35 neue gezielte Fälle bestanden.
+249 gezielte Fälle mit Pandas 3.0.2 bestanden. Regressionsskript erfolgreich.
+
+Neue Nachweise: Hauptampel/Trade-Gates bleiben bei grüner Frühampel rot bzw.
+gesperrt; keine MA50-Freigabe nötig; RSI/MACD zählen nur einmal; überverkauft
+allein und neue Schlusstiefs geben kein positives Signal; zwei Hinweisarten
+bleiben gelb, späte Erholung orange, 5-Tage-Bruch und EMA10-Rückeroberung,
+fehlendes Volumen, nahe/fremde/alte/verbrauchten/falsche Muster, internationale
+Tagesbasis, noch laufende Kerzen, veraltete/ungültige Daten, bestätigte gegenüber
+noch unbestätigten Divergenzpivots, Earnings-/Widerstandshinweise, bestehende
+Trendfortsetzung, tatsächlicher gemeinsamer Analysepfad und History-Cleanup,
+JSON-Snapshot, isolierter Filter sowie echte Streamlit-Detaildarstellung.
+Keine zusätzlichen Provideraufrufe und kein empirischer Profitabilitätsnachweis.
+
+Die bekannte Ausnahme betrifft die schon im Ausgangsprojekt fehlende Datei
+.github/workflows/quality.yml; kein bestandener CI-/Deploymentnachweis.

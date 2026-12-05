@@ -221,7 +221,7 @@ def build_chart_patterns(result, *, now=None, daily_context=None):
     data['ATR']=[_mean(tr[max(0,i-13):i+1]) for i in range(len(f))]
     patterns=[_flag(data,k) if 'flag' in k else _reversal(data,k) for k in KINDS]
     chart=[dict(index=i,date=data['date'][i],open=data['Open'][i],high=data['High'][i],low=data['Low'][i],close=data['Close'][i]) for i in range(max(0,len(f)-180),len(f))]
-    return {**base,'available':True,'patterns':patterns,'chart':chart,'bars':len(f),
+    return {**base,'available':True,'patterns':patterns,'chart':chart,'bars':len(f),'atr':data['ATR'][-1],
             'reason':'Eigene Tagesmuster-Heuristiken; unabhängig von Ampel und Trade-Wächter. Keine Gewinnwahrscheinlichkeit.'}
 
 
@@ -233,11 +233,16 @@ def patterns_brief(package):
             any(not isinstance(p,dict) or p.get('kind') not in KINDS or p.get('phase') not in PHASES for p in patterns)
             or {p['kind'] for p in patterns}!=set(KINDS)):
         return 'Beleg unvollständig · neu scannen'
-    rank={'confirmed':3,'forming':2,'invalid':1,'none':0,'blocked':0}
-    visible=[p for p in patterns if p.get('phase') in {'confirmed','forming','invalid'}]
-    visible.sort(key=lambda p:(rank[p['phase']],p.get('end_index',-1)),reverse=True)
-    text=' · '.join(p['name']+': '+PHASES[p['phase']] for p in visible[:2]) or 'Kein aktueller Musterbeleg'
-    return text+(' · historisch '+package.get('basis_date','') if package.get('stale') else '')
+    from modules.pattern_relevance import assess,sort_key
+    visible=sorted([p for p in patterns if p.get('phase') in {'confirmed','forming'}],key=lambda p:sort_key(package,p))
+    eligible=[p for p in visible if assess(package,p)['eligible']]
+    if eligible:
+        return ' · '.join(p['name']+': '+assess(package,p)['label'] for p in eligible[:2])
+    if visible:
+        p=visible[0]
+        return 'Kein kurzfristig naher Beleg · '+p['name']+': '+assess(package,p)['label']
+    return 'Kein aktueller Musterbeleg'+(' · historisch '+package.get('basis_date','') if package.get('stale') else '')
+
 
 
 def attach_pattern_briefs(frame):

@@ -10,9 +10,13 @@ def _fmt(value):
     return '–' if value is None else f'{value:.2f}'.replace('.',',')
 
 
-def pattern_rows(package):
+def pattern_rows(package,profile="Kurzfristig"):
+    from modules.pattern_relevance import assess
     return [{'Muster':p['name'],'Richtung':'Bullisch' if p['direction']==1 else 'Bärisch',
-             'Status':PHASES[p['phase']],'Bezugslinie':_fmt(p.get('boundary_now')),
+             'Status':PHASES[p['phase']],'Handelsnähe':assess(package,p,profile)['label'],
+             'Kerzen seit Beleg':assess(package,p,profile)['age_bars'],
+             'Abstand zur Schwelle %':assess(package,p,profile)['distance_pct'],
+             'Bezugslinie':_fmt(p.get('boundary_now')),
              'Einordnung':p['reason']+(' Projektionsreferenz bereits berührt.' if p.get('projection_touched') else '')}
             for p in (package or {}).get('patterns',[])]
 
@@ -86,7 +90,7 @@ def pattern_figure(package,pattern,*,window='Musterfokus',show_levels=True,show_
     return fig
 
 
-def render_chart_patterns(st,package,*,key='chart_patterns'):
+def render_chart_patterns(st,package,*,key='chart_patterns',profile_default='Kurzfristig'):
     p=package or {}
     with st.expander('Chartmuster · unabhängig vom Trade-Wächter',expanded=False):
         if isinstance(package,dict) and package.get('market_name'):
@@ -97,14 +101,21 @@ def render_chart_patterns(st,package,*,key='chart_patterns'):
             return
         if p.get('stale'):st.warning('Historische Tagesbasis '+p.get('basis_date','')+'; aktuelle Bestätigung nicht belegt.')
         st.caption(f"{p.get('bars',0)} Tageskerzen bis {p.get('basis_date','')} · {p.get('currency','')} · Schlussbestätigung nach Börsenkalender, Provider-Finalität ungeprüft.")
-        st.dataframe(pd.DataFrame(pattern_rows(p)),hide_index=True,use_container_width=True)
-        visible=sorted([v for v in p['patterns'] if v['phase'] not in {'none','blocked'}],
-            key=lambda v:({'confirmed':0,'forming':1,'invalid':2}.get(v['phase'],3),-v.get('end_index',-1)))
+        from modules.pattern_relevance import assess,sort_key
+        profile=st.selectbox('Handelsnähe',['Kurzfristig','Swing','Alle Belege'],index=['Kurzfristig','Swing','Alle Belege'].index(profile_default),key=key+'_relevance')
+        selected_profile='Kurzfristig' if profile=='Alle Belege' else profile
+        st.caption('Bestätigt beschreibt den historischen Musterbruch. Handelsnähe zeigt getrennt, ob Alter und Kursabstand noch zum gewählten Zeithorizont passen.')
+        st.dataframe(pd.DataFrame(pattern_rows(p,selected_profile)),hide_index=True,use_container_width=True)
+        visible=sorted([v for v in p['patterns'] if v['phase'] not in {'none','blocked'}
+                        and (profile=='Alle Belege' or assess(p,v,selected_profile)['eligible'])],key=lambda v:sort_key(p,v,selected_profile))
+        if not visible:st.info('Kein zeitnaher Musterbeleg für dieses Profil. Ältere oder entfernte Strukturen stehen unter Alle Belege.')
         if visible:
             item=st.selectbox('Muster mit Levels und Belegen',range(len(visible)),
                 format_func=lambda i:visible[i]['name']+' · '+PHASES[visible[i]['phase']],key=key+'_choice')
             selected=visible[item]
             detail=pattern_detail(p,selected)
+            relevance=assess(p,selected,selected_profile)
+            st.write('**'+relevance['label']+'** · '+relevance['reason'])
             st.markdown('**'+detail['direction']+' · '+PHASES[selected['phase']]+' · nächster Prüfschritt**')
             st.info(detail['action'])
             st.write('**Befund:** '+selected['reason'])

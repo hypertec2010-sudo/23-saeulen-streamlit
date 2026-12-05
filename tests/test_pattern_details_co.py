@@ -55,6 +55,7 @@ render_pattern_radar(st,{payload!r},fresh=True,limit=1,navigate=lambda st,x:None
 '''
     app=AppTest.from_string(script).run(timeout=20)
     assert not app.exception
+    app.selectbox(key='radar_patterns_relevance').select('Alle Belege').run()
     app.selectbox(key='radar_patterns_detail_ticker').select('HALO').run()
     assert app.selectbox(key='radar_pattern_HALO_window').value=='Musterfokus'
     app.selectbox(key='radar_pattern_HALO_window').select('60').run()

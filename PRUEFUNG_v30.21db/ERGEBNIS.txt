@@ -1,0 +1,15 @@
+1174 Tests bestanden, eine bekannte CI-Ausnahme. 106 gezielte Prüfungen,
+355 gezielte Fälle mit Pandas 3.0.2 und Regressionsskript erfolgreich.
+33 neue Fälle: Richtungs-Symmetrie, beide Altersgrenzen/Profile, gleichzeitige
+Prozent-/ATR-Grenzen, fehlende/alte Daten, Wochenende ohne falsche Alterung,
+bereits verbrauchte Projektion, überdehnter Ausbruch, noch fehlende Volumen-
+bestätigung, zurückgenommene Schwelle, verspätete Strukturkenntnis,
+ATR-Nachberechnung aus Altpaket, Radarfilter ohne Mutation/Kursabruf,
+Screener-Kurztext, echter Streamlit-Profilwechsel und veralteter Radar-Scan.
+Bestehende Handoff-/Detailtests schalten für ihre bewusst überdehnten
+Testgeometrien nun ausdrücklich auf Alle Belege. Die Mustergeometrien selbst
+sind nicht gelockert worden. Vollständiger abschließender Gesamtlauf grün.
+
+Die bekannte Ausnahme betrifft die schon im Ausgangsprojekt fehlende Datei
+.github/workflows/quality.yml. Kein bestandener CI-/Deploymentnachweis und
+kein empirischer Nachweis profitabler kurzfristiger Trades.

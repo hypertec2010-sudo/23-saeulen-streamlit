@@ -75,6 +75,8 @@ render_pattern_radar(st,st.session_state.payload,fresh=st.session_state.fresh,li
     app.session_state['payload']=p;app.session_state['fresh']=True
     app.run(timeout=20)
     assert not app.exception
+    assert app.selectbox(key='radar_patterns_relevance').value=='Kurzfristig'
+    app.selectbox(key='radar_patterns_relevance').set_value('Alle Belege').run()
     app.multiselect[0].set_value(['HALO']).run()
     app.button[0].click().run()
     assert app.session_state['opened']==['HALO']
@@ -121,5 +123,6 @@ render_candidate_radar(st,storage=Storage(),scan=forbidden,catalog_loader=forbid
     app=AppTest.from_string(script).run(timeout=20)
     assert not app.exception and not app.error
     assert app.selectbox(key='radar_patterns_phase').options==['Alle','Bestätigt','Entsteht']
+    app.selectbox(key='radar_patterns_relevance').set_value('Alle Belege').run()
     assert app.multiselect[0].options==['HALO']
     assert not any(s.key=='radar_v3021_trade_style' for s in app.selectbox)

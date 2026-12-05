@@ -1,0 +1,62 @@
+CHSM v30.21db · Patch auf v30.21da · 05.12.2026
+
+App beenden und bisherigen Projektordner sichern. ZIP-Inhalt in den
+Projektordner entpacken; gleichnamige Dateien ersetzen und neue Module/Tests
+übernehmen. App neu starten; Versionsanzeige v30.21db. Keine neue Abhängigkeit.
+
+Kandidatenradar, Suchprofil Chartmuster:
+Neue Auswahl Handelsnähe, Standard Kurzfristig. Sie filtert Alter und Abstand
+lokal auf den schon gespeicherten Musterdaten. Kein neuer Kursabruf durch
+Umschalten. Ältere oder entfernte Treffer bleiben über Alle Belege und in der
+Prüfdiagnose erreichbar, inklusive des konkreten Ausschlussgrunds.
+Neue Tabellenspalten: Handelsnähe, Kerzen seit Beleg, Abstand in Prozent/ATR.
+Bei veraltetem Radar-Scan kein aktueller Kurzfrist-Treffer, Hintergrund weiter
+sichtbar. Handoff-Regeln für frische Sofortanalysen bleiben erhalten.
+
+Sofortanalyse / Chartanalyse:
+Dieselbe Auswahl im Musterbereich. Die Übersicht enthält weiterhin alle sechs
+Muster samt ihrer getrennten Handelsnähe. Detailauswahl/Chart zeigen im
+Standard nur zeitnahe Belege; Alle Belege erlaubt historische Details.
+Ein historisch bestätigter Bruch ist damit nicht automatisch ein frischer Trade.
+Bei Aufruf aus dem Radar übernimmt die Detailkarte zunächst dessen Profil.
+
+Screener:
+Chartmuster-Kurz bevorzugt zeitnahe Belege. Fehlen diese, steht ausdrücklich
+Kein kurzfristig naher Beleg mit Hintergrund-/Abstandsgrund.
+Außerdem werden die bereits berechneten Support-, Muster- und Fokus-Spalten
+nun auch bei der ersten Auswahl der sichtbaren Tabellenspalten beibehalten;
+die bisherige spätere Kompaktansicht hatte diese Felder bereits angefordert.
+Gespeicherte vollständige Musterpakete lassen sich meist ohne neuen Scan
+einordnen; bei fehlendem ATR wird dieser aus gespeicherten Tageskerzen berechnet.
+Unvollständige Altbelege erfordern einen bewussten neuen Scan.
+
+Profile (ausdrückliche Startheuristiken, keine empirisch optimalen Parameter):
+Kurzfristig:
+- Bestätigung maximal drei abgeschlossene Tageskerzen alt.
+- Entstehende Struktur maximal zehn abgeschlossene Kerzen bekannt.
+- Abstand zur gepufferten Bestätigungsschwelle maximal 2 Prozent UND 1 ATR.
+Swing:
+- Bestätigung maximal zehn, Struktur maximal zwanzig Kerzen alt.
+- Abstand maximal 5 Prozent UND 2 ATR.
+
+Maßgeblich ist das Alter des bestätigten Bruchs bzw. des vollständigen
+Strukturbelegs, nicht pauschal das Alter des ersten Musterankers.
+Gezählt werden die gespeicherten abgeschlossenen Tageskerzen, keine
+Kalendertage. Daher zählen Wochenenden nicht mit. Bei fehlendem Belegdatum
+im gespeicherten Zeitraum wird kein frischer Status erfunden.
+
+Weitere Ausschlussgründe im gewählten Handelsprofil:
+- Projektionsreferenz bereits berührt bzw. Kurs bereits jenseits der Projektion.
+- Ausbruch schon vor vollständigem Strukturbeleg.
+- Bestätigter Ausbruch zu weit von der aktuellen gepufferten Linie entfernt.
+- Kurs zurück vor der Bestätigungsschwelle.
+- Entstehendes Muster hat Schwelle schon überschritten, aber Volumen- oder
+  Strukturbeleg fehlt: gesonderter Status statt angeblich kurz bevorstehend.
+- Veraltete oder nicht prüfbare Daten.
+
+Bullische und bärische Richtungen werden spiegelbildlich behandelt. Ein
+kurzfristig naher Musterbeleg ist keine Kauf-/Shortfreigabe. Die Einordnung
+arbeitet weiterhin mit abgeschlossenen Tageskerzen, nicht mit Minutenkursen.
+Die geometrische Mustererkennung, Hauptampel, Frühindikator, Scores, CRV,
+Einstiege/Stops/Ziele und gespeicherte Wächter-Regeln werden nicht verändert.
+Vorhandene Muster werden durch den Filter nicht künstlich neu datiert.

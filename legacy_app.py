@@ -21412,6 +21412,10 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                     # bereits angereicherten Atomic-Stand. Der spaetere UI-Filter
                     # "nur aktive" darf die Watchlist-Triage nicht kuenstlich verkleinern.
                     _decision_queue_source_v309 = live_df.copy() if isinstance(live_df, pd.DataFrame) else pd.DataFrame()
+                    if not isinstance(live_df, pd.DataFrame) or live_df.empty:
+                        from modules.pie_planner_ui import render as _render_pie_without_scan_dh
+                        _render_pie_without_scan_dh(st, pd.DataFrame(), storage=_storage_v280, watchlist=selected_watchlist_name, fx_resolver=_v303i_resolve_auto_fx)
+
 
                     # v30.6: persist one provider-free tactical snapshot per Berlin day
                     # only from an already completed Atomic full scan. The module dedupes

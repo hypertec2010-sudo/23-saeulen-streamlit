@@ -4,6 +4,7 @@ import json
 import pandas as pd
 from modules import pie_planner as engine
 from modules import pie_valuation as valuation
+from modules import pie_directory as directory
 from modules.pie_groups import resolve as resolve_group, text as group_text, fill_missing
 
 
@@ -23,22 +24,56 @@ def _seed(frame,config):
 
 
 def render(st,frame,*,storage,watchlist,fx_resolver=None):
-    if not isinstance(frame,pd.DataFrame) or frame.empty:return
+    if not isinstance(frame,pd.DataFrame):frame=pd.DataFrame()
     with st.expander('Pie-Planung · experimenteller Papierplan',expanded=False):
         if not st.toggle('Pie-Planung öffnen',value=False,key='pie_dc_enabled'):return
         st.caption('Signalquelle: '+str(watchlist))
         st.caption('Eigene Bruchstückzahlen erfassen. Screener-Positionen und Brokerbestände werden nicht verändert. Vorschläge sind noch nicht als profitable Strategie validiert.')
-        name=st.text_input('Name des Pies',value='Mein Pie',key='pie_dc_name').strip()
-        if not name:st.info('Pie-Namen eingeben.');return
         owner=str(getattr(storage,'user_id','') or '')
+        catalog_key='pie_directory_dh_'+sha256(owner.encode()).hexdigest()[:16]
+        if catalog_key not in st.session_state:
+            try:st.session_state[catalog_key]=directory.read(storage)
+            except (ValueError,RuntimeError) as exc:
+                st.warning(str(exc));st.session_state[catalog_key]={'names':[],'last_name':''}
+        catalog=st.session_state[catalog_key]
+        if st.button('Gespeicherte Pies aktualisieren',key=catalog_key+'_refresh',disabled=not owner):
+            try:st.session_state[catalog_key]=directory.read(storage);st.rerun()
+            except (ValueError,RuntimeError) as exc:st.error(str(exc))
+        names=catalog.get('names') or []
+        if names:
+            options=['Neuer Pie / Name eingeben']+names
+            default=catalog.get('last_name')
+            selected=st.selectbox('Gespeicherte Pies',options,index=options.index(default) if default in names else 0,key=catalog_key+'_selection')
+            if selected!=st.session_state.get(catalog_key+'_previous_selection'):
+                st.session_state[catalog_key+'_previous_selection']=selected
+                if selected in names:st.session_state['pie_dc_name']=selected
+        name=st.text_input('Name des Pies',value=catalog.get('last_name') or 'Mein Pie',key='pie_dc_name').strip()
+        st.caption('Der Pie-Name ist unabhängig vom Watchlist- oder CSV-Namen. Ältere Pies einmal unter ihrem bisherigen genauen Namen laden; danach erscheinen sie in der Auswahl.')
+        if not name:st.info('Pie-Namen eingeben.');return
         key='pie_dc_'+sha256((owner+'|'+name).encode()).hexdigest()[:16]
+        new_session=key not in st.session_state
         state=st.session_state.setdefault(key,{'owner':owner,'history':{},'reviews':[],'config':{}})
+        if new_session and directory.supported(storage):
+            try:
+                loaded=engine.load(storage,name)
+                if loaded.get('config'):
+                    loaded['revision']=state.get('revision',0)+1
+                    st.session_state[key]=state=loaded
+                    st.success('Gespeicherten Pie „'+name+'“ geladen.')
+                    try:st.session_state[catalog_key]=directory.remember(storage,name)
+                    except (ValueError,RuntimeError) as exc:st.warning(str(exc))
+            except (ValueError,RuntimeError) as exc:st.error(str(exc))
         if st.button('Gespeicherten Pie laden',key=key+'_load',disabled=not owner):
             try:
-                st.session_state[key]=engine.load(storage,name)
-                st.session_state[key]['revision']=state.get('revision',0)+1
+                loaded=directory.load_book(storage,name)
+                loaded['revision']=state.get('revision',0)+1
+                st.session_state[key]=loaded
+                try:st.session_state[catalog_key]=directory.remember(storage,name)
+                except (ValueError,RuntimeError) as exc:st.warning(str(exc))
                 st.rerun()
             except (ValueError,RuntimeError) as exc:st.error(str(exc));return
+        if state.get('config'):
+            st.caption('Geöffneter Pie: '+name+' · '+str(len(state['config'].get('holdings',[])))+' erfasste Aktien. CSV erneut nur zum Bestandsabgleich nach tatsächlichen Änderungen verwenden.')
         config=state.get('config') or {};revision=state.get('revision',0)
         from modules.pie_csv_import import render_import
         render_import(st,frame,state,key=key)
@@ -94,9 +129,9 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
         prior_reviews=[dict(r,currency=r.get('currency',config.get('currency','EUR'))) for r in state.get('reviews',[])]
         if st.button('Bestand und Regeln speichern',key=key+'_save_shares',disabled=not owner):
             try:
-                st.session_state[key]=engine.save(storage,name,dict(owner=owner,config=saved_config,revision=revision,
+                st.session_state[key]=directory.save_book(storage,name,dict(owner=owner,config=saved_config,revision=revision,
                     history=state.get('history') or {},reviews=prior_reviews))
-                st.success('Stückzahlen und Regeln gespeichert. Keine Brokertransaktion ausgelöst.')
+                _saved_feedback(st,storage,name,st.session_state[key],catalog_key)
             except (ValueError,RuntimeError) as exc:st.error(str(exc))
         needed=valuation.required_currencies(clean,frame,currency=currency)
         fx=None
@@ -138,8 +173,8 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
                                        fx_snapshot_id=(fx or {}).get('snapshot_id','')))
             payload=dict(owner=owner,config=saved_config,revision=revision,history=proposal['history'],reviews=prior_reviews+[review])
             try:
-                st.session_state[key]=engine.save(storage,name,payload)
-                st.success('Pie-Prüfstand gespeichert. Keine Brokertransaktion ausgelöst.')
+                st.session_state[key]=directory.save_book(storage,name,payload)
+                _saved_feedback(st,storage,name,st.session_state[key],catalog_key)
             except (ValueError,RuntimeError) as exc:st.error(str(exc))
         with st.expander('Renditevergleich mit eigenen historischen Daten',expanded=False):
             st.caption('Heutige Ampeln sind kein Backtest. Hier lassen sich tatsächliche gespeicherte Papier-Prüfstände mit Halten und wöchentlicher Gleichgewichtung vergleichen. Gleicher fester Aktienkorb und gleiche Anfangsaktienquote; keine Auswahl heutiger Gewinner rückwirkend.')
@@ -155,3 +190,11 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
                     paths=pd.DataFrame({k:v['path'] for k,v in result['strategies'].items()},index=pd.to_datetime(result['dates']))
                     st.line_chart(paths)
                 except (ValueError,TypeError,KeyError) as exc:st.info(str(exc))
+
+
+def _saved_feedback(st,storage,name,book,catalog_key):
+    if book.get('_directory'):st.session_state[catalog_key]=book['_directory']
+    st.success('Pie „'+name+'“ gespeichert und erfolgreich zurückgelesen. Keine Brokertransaktion ausgelöst.')
+    if book.get('_directory_warning'):st.warning(book['_directory_warning'])
+    backend=str(book.get('_book_backend') or getattr(storage,'last_backend','') or '')
+    if backend:st.caption('Speicherquelle: '+backend)

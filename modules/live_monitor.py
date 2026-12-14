@@ -21,6 +21,7 @@ from .live_change_explainer import build_change_explanation
 # v30.20c: capability marker for the package UI's deployment self-check.
 # Status history retains immutable __pkg_ fields until rendering/persistence.
 PACKAGE_SNAPSHOT_FIELDS_PRESERVED = True
+PIE_QUOTE_CAPTURE_VERSION = "v30.21dg"
 
 _CONTEXT = {}
 

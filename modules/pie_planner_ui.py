@@ -111,6 +111,10 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
         if not marked['ok']:
             st.warning('Gesamtbewertung und Gewichtung gesperrt: mindestens ein Bestand hat keinen verwendbaren Kurs oder Wechselkurs. Fehlende Werte werden nicht als null behandelt.')
             for error in marked['errors']:st.info(error)
+            with st.expander('Pie-Kursdiagnose · ohne neue Provider-Abfrage',expanded=False):
+                report=valuation.diagnose(clean,frame)
+                st.json(report)
+                st.download_button('Pie-Kursdiagnose herunterladen',json.dumps(report,ensure_ascii=False,default=str).encode('utf-8'),file_name='CHSM_Pie_Kursdiagnose.json',mime='application/json',key=key+'_quote_diagnosis')
             return
         st.write(f"Aktienwert aus Tageskursen: {marked['total']:.2f} {currency} · Liquidität separat: {cash:.2f} {currency}")
         try:

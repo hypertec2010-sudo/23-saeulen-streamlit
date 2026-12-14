@@ -29,25 +29,51 @@ def unit(raw):
     raise ValueError('Native Kurswährung/Kurseinheit fehlt oder wird nicht unterstützt.')
 
 
-def build_quote(result, patterns):
-    """Use the raw closed price, never a live price with an unrelated date."""
+def build_quote(result, patterns=None, *, now=None):
+    """Native closed mark independent of pattern detection and OHLC quality.
+
+    Old callers may pass a pattern package, but only raw analysis history may
+    establish a new mark. The compatibility path is used when no df exists.
+    """
     from modules.chart_patterns import POLICY as CHART_POLICY
+    from modules.chart_markets import daily_frame, metadata as market_metadata
     r = result or {}; p = patterns or {}
     ticker = str(r.get('ticker') or r.get('Ticker') or '').strip().upper()
     out = dict(policy=POLICY, ticker=ticker, available=False)
     try:
-        if p.get('policy') != CHART_POLICY or p.get('ticker') != ticker or not p.get('available') or p.get('stale'):
-            raise ValueError('Frische abgeschlossene Tagesbasis fehlt.')
-        day = _date(p.get('basis_date'))
-        bar = p['chart'][-1]
-        if bar.get('date') != day.isoformat():
-            raise ValueError('Kurs und Tagesdatum passen nicht zusammen.')
-        price = number(bar.get('close'))
-        if price is None or price <= 0:
-            raise ValueError('Positiver Schlusskurs fehlt.')
         raw = str((r.get('info') or {}).get('currency') or '').strip()
         currency, scale = unit(raw)
-        fetched = str((r.get('history_metadata') or {}).get('fetched_at') or '')
+        source = r.get('df')
+        if isinstance(source, pd.DataFrame):
+            market = market_for(ticker); current = utc(now)
+            expected = completed_day(current, market)
+            frame = daily_frame(source, market)
+            if (not isinstance(frame.index,pd.DatetimeIndex) or frame.index.hasnans
+                    or isinstance(frame.columns,pd.MultiIndex) or 'Close' not in frame
+                    or not frame.index.is_monotonic_increasing):
+                raise ValueError('Geordnete tägliche Schlusskurse fehlen.')
+            dates=list(frame.index.date)
+            if len(set(dates))!=len(dates):
+                raise ValueError('Mehrere Kurszeilen je Datum; Tageskurs nicht eindeutig.')
+            if any(d>current.tz_convert(market_metadata(market)['timezone']).date() for d in dates):
+                raise ValueError('Historie enthält zukünftige Tageskurse.')
+            closed=frame.loc[[d<=expected for d in dates]]
+            if closed.empty:raise ValueError('Kein abgeschlossener Tageskurs vorhanden.')
+            day=closed.index[-1].date()
+            if day!=expected:raise ValueError('Letzter abgeschlossener Tageskurs veraltet: '+day.isoformat())
+            price=number(closed['Close'].iloc[-1])
+        else:
+            # Preserve the contract for prior callers with an explicit closed
+            # chart package; never infer units from its display currency.
+            if p.get('policy')!=CHART_POLICY or p.get('ticker')!=ticker or not p.get('available') or p.get('stale'):
+                raise ValueError('Native Tageshistorie fehlt; vorhandener Chartbeleg nicht verwendbar.')
+            day=_date(p.get('basis_date'));bar=p['chart'][-1]
+            if bar.get('date')!=day.isoformat():raise ValueError('Kurs und Tagesdatum passen nicht zusammen.')
+            price=number(bar.get('close'))
+        if price is None or price<=0:raise ValueError('Positiver Tagesschlusskurs fehlt.')
+        attrs=(source.attrs.get('chsm_history') if isinstance(source,pd.DataFrame) else {}) or {}
+        metadata=r.get('history_metadata') or {}
+        fetched=str(metadata.get('fetched_at') or attrs.get('fetched_at') or '')
         return dict(out, available=True, price=price, raw_currency=raw,
                     currency=currency, unit_scale=scale, basis_date=day.isoformat(),
                     fetched_at=fetched, source='Gespeicherter Yahoo-Tagesschluss')
@@ -79,13 +105,19 @@ def _quotes(scan):
     out = {}
     for r in rows:
         ticker = str(r.get('Ticker') or '').strip().upper()
-        out[ticker] = None if ticker in out else r.get('__pie_quote')
+        out[ticker] = dict(policy=POLICY,ticker=ticker,available=False,reason='Ticker mehrfach im Scan vorhanden; keine eindeutige Kurszuordnung.') if ticker in out else r.get('__pie_quote')
     return out
 
 
 def _mark(ticker, quote, now):
-    if not isinstance(quote, dict) or quote.get('policy') != POLICY or not quote.get('available') or quote.get('ticker') != ticker:
-        raise ValueError('Eindeutiger nativer Kursbeleg fehlt; Aktie im Screener neu analysieren.')
+    if not isinstance(quote, dict):
+        raise ValueError('Pie-Kursfeld fehlt im Scan. Scanformat/Übernahme prüfen; kein belegter Kurs verfügbar.')
+    if quote.get('policy') != POLICY:
+        raise ValueError('Pie-Kursformat veraltet oder Update unvollständig.')
+    if quote.get('ticker') != ticker:
+        raise ValueError('Pie-Kursbeleg gehört zu einem anderen Ticker.')
+    if not quote.get('available'):
+        raise ValueError('Nativer Kursbeleg nicht verwendbar: '+str(quote.get('reason') or 'Grund im Scan nicht gespeichert.'))
     date = _date(quote.get('basis_date')); market = market_for(ticker)
     if date != completed_day(now, market):
         raise ValueError('Tageskurs veraltet oder noch nicht abgeschlossen; Scan aktualisieren.')
@@ -173,3 +205,23 @@ def value(holdings, scan, *, currency='EUR', fx=None, now=None):
     ok = not errors
     return dict(ok=ok, rows=details, errors=errors, holdings=valued if ok else [],
                 total=sum(r['Istwert'] for r in valued) if ok else None, currency=currency)
+
+
+def diagnose(holdings, scan):
+    selected={r['Ticker'] for r in clean_holdings(holdings)}
+    rows=scan.to_dict('records') if isinstance(scan,pd.DataFrame) else list(scan or [])
+    report=[]
+    for r in rows:
+        ticker=str(r.get('Ticker') or '').strip().upper()
+        if ticker not in selected:continue
+        q=r.get('__pie_quote');p=r.get('__chart_patterns')
+        report.append(dict(Ticker=ticker,pie_quote=q if isinstance(q,dict) else None,
+            pie_field_type=type(q).__name__,chart_available=p.get('available') if isinstance(p,dict) else None,
+            chart_reason=p.get('reason') if isinstance(p,dict) else None,
+            quote_fetched=r.get('Kursdaten-Abruf'),quote_data_date=r.get('Kursdaten-Kerze')))
+    present={r['Ticker'] for r in report}
+    for ticker in sorted(selected-present):report.append(dict(Ticker=ticker,error='Ticker fehlt vollständig im aktuellen Scan.'))
+    from modules import live_monitor
+    from modules.version_info import APP_VERSION
+    return dict(schema='pie_diagnosis_v30.21dg',app_version=APP_VERSION,
+                monitor_capture=getattr(live_monitor,'PIE_QUOTE_CAPTURE_VERSION',None),rows=report)

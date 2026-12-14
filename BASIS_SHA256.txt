@@ -22,5 +22,6 @@ NEU  tests/test_pattern_relevance_db.py
 NEU  tests/test_pie_csv_import_de.py
 NEU  tests/test_pie_groups_df.py
 NEU  tests/test_pie_planner_dc.py
+NEU  tests/test_pie_quote_pipeline_dg.py
 NEU  tests/test_pie_valuation_dd.py
 0640a1a8e58587c8992d71eb0687b108df23670692ec17bfd8c5815d0ba2bca7  tests/test_radar_patterns_cn.py

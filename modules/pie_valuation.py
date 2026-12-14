@@ -29,6 +29,24 @@ def unit(raw):
     raise ValueError('Native Kurswährung/Kurseinheit fehlt oder wird nicht unterstützt.')
 
 
+def native_unit(result):
+    from modules.quote_metadata import KEY
+    from modules.ticker_resolver import resolve_ticker
+    r=result or {};info=r.get('info') or {};frame=r.get('df')
+    chart=frame.attrs.get(KEY) if isinstance(frame,pd.DataFrame) else None
+    raw_info=str(info.get('currency') or '').strip()
+    raw_chart=''
+    if isinstance(chart,dict):
+        expected=resolve_ticker(r.get('ticker') or r.get('Ticker')).provider_symbol
+        if chart.get('symbol')!=expected:raise ValueError('Native Chartwährung gehört zu einem anderen Ticker.')
+        raw_chart=str(chart.get('currency') or '').strip()
+    if raw_info and raw_chart and unit(raw_info)!=unit(raw_chart):
+        raise ValueError('Widersprüchliche native Einheiten in Info- und Chartantwort.')
+    raw=raw_chart or raw_info
+    currency,scale=unit(raw)
+    return raw,currency,scale,('Yahoo-Chartantwort' if raw_chart else 'Yahoo-Infoantwort')
+
+
 def build_quote(result, patterns=None, *, now=None):
     """Native closed mark independent of pattern detection and OHLC quality.
 
@@ -41,8 +59,7 @@ def build_quote(result, patterns=None, *, now=None):
     ticker = str(r.get('ticker') or r.get('Ticker') or '').strip().upper()
     out = dict(policy=POLICY, ticker=ticker, available=False)
     try:
-        raw = str((r.get('info') or {}).get('currency') or '').strip()
-        currency, scale = unit(raw)
+        raw,currency,scale,unit_source=native_unit(r)
         source = r.get('df')
         if isinstance(source, pd.DataFrame):
             market = market_for(ticker); current = utc(now)
@@ -76,7 +93,7 @@ def build_quote(result, patterns=None, *, now=None):
         fetched=str(metadata.get('fetched_at') or attrs.get('fetched_at') or '')
         return dict(out, available=True, price=price, raw_currency=raw,
                     currency=currency, unit_scale=scale, basis_date=day.isoformat(),
-                    fetched_at=fetched, source='Gespeicherter Yahoo-Tagesschluss')
+                    fetched_at=fetched, unit_source=unit_source, source='Gespeicherter Yahoo-Tagesschluss')
     except (ValueError, KeyError, IndexError, TypeError) as exc:
         return dict(out, reason=str(exc))
 
@@ -182,7 +199,7 @@ def value(holdings, scan, *, currency='EUR', fx=None, now=None):
     details = []; valued = []; errors = []
     for r in clean:
         ticker = r['Ticker']; quantity = r[QUANTITY]
-        d = {**r, 'Rohkurs':None, 'Kurseinheit':'', 'Kursdatum':'', 'Kurs-Abruf':'',
+        d = {**r, 'Rohkurs':None, 'Kurseinheit':'', 'Kursdatum':'', 'Kurs-Abruf':'', 'Einheit-Beleg':'',
              'FX zur Basis':None, 'FX-Datum':'', 'FX-Quelle':'', 'Istwert '+currency:None, 'Status':''}
         try:
             if quantity == 0:
@@ -190,7 +207,7 @@ def value(holdings, scan, *, currency='EUR', fx=None, now=None):
             else:
                 m = _mark(ticker, quotes.get(ticker), current)
                 d.update({'Rohkurs':m['price'], 'Kurseinheit':quotes[ticker]['raw_currency'],
-                          'Kursdatum':m['date'], 'Kurs-Abruf':m['fetched']})
+                          'Kursdatum':m['date'], 'Kurs-Abruf':m['fetched'], 'Einheit-Beleg':quotes[ticker].get('unit_source','')})
                 rate, source, date = _fx_rate(m['currency'], currency, fx, current)
                 amount = quantity * m['price'] * m['scale'] * rate
                 if not math.isfinite(amount) or amount <= 0:

@@ -127,33 +127,35 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
         saved_config=dict(config,input_mode='shares',holdings=clean,cash=cash,currency=currency,
                           rules=rules,quantity_date=quantity_date.isoformat())
         prior_reviews=[dict(r,currency=r.get('currency',config.get('currency','EUR'))) for r in state.get('reviews',[])]
+        from modules.pie_units import render as render_units
+        valuation_frame=render_units(st,clean,frame,state,saved_config,key=key)
         if st.button('Bestand und Regeln speichern',key=key+'_save_shares',disabled=not owner):
             try:
                 st.session_state[key]=directory.save_book(storage,name,dict(owner=owner,config=saved_config,revision=revision,
                     history=state.get('history') or {},reviews=prior_reviews))
                 _saved_feedback(st,storage,name,st.session_state[key],catalog_key)
             except (ValueError,RuntimeError) as exc:st.error(str(exc))
-        needed=valuation.required_currencies(clean,frame,currency=currency)
+        needed=valuation.required_currencies(clean,valuation_frame,currency=currency)
         fx=None
         if needed and fx_resolver is not None:
             try:
                 fx=dict(fx_resolver(needed,base_currency=currency),base_currency=currency)
             except Exception:
                 st.warning('Wechselkurse nicht verfügbar. Fremdwährungsbestände bleiben unbewertet.')
-        marked=valuation.value(clean,frame,currency=currency,fx=fx)
+        marked=valuation.value(clean,valuation_frame,currency=currency,fx=fx)
         st.caption('Bewertung = Stückzahl × nativer Tagesschluss × Einheitenfaktor × Wechselkurs. GBp/GBX werden durch 100 in GBP umgerechnet. ECB-Kurse sind datierte Referenzwerte (12h Cache), keine Live-Devisenkurse; maximal sieben Kalendertage alt.')
         st.dataframe(pd.DataFrame(marked['rows']),hide_index=True,use_container_width=True)
         if not marked['ok']:
             st.warning('Gesamtbewertung und Gewichtung gesperrt: mindestens ein Bestand hat keinen verwendbaren Kurs oder Wechselkurs. Fehlende Werte werden nicht als null behandelt.')
             for error in marked['errors']:st.info(error)
             with st.expander('Pie-Kursdiagnose · ohne neue Provider-Abfrage',expanded=False):
-                report=valuation.diagnose(clean,frame)
+                report=valuation.diagnose(clean,valuation_frame)
                 st.json(report)
                 st.download_button('Pie-Kursdiagnose herunterladen',json.dumps(report,ensure_ascii=False,default=str).encode('utf-8'),file_name='CHSM_Pie_Kursdiagnose.json',mime='application/json',key=key+'_quote_diagnosis')
             return
         st.write(f"Aktienwert aus Tageskursen: {marked['total']:.2f} {currency} · Liquidität separat: {cash:.2f} {currency}")
         try:
-            proposal=engine.plan(marked['holdings'],frame,cash=cash,new_cash=new_cash,rules=rules,history=state.get('history'),currency=currency)
+            proposal=engine.plan(marked['holdings'],valuation_frame,cash=cash,new_cash=new_cash,rules=rules,history=state.get('history'),currency=currency)
         except (ValueError,TypeError) as exc:st.info(str(exc));return
         st.caption('Papier-Vorschlag: kein Verkaufsauftrag. Rot allein wird nicht reduziert, frühe Drehung allein nicht aufgestockt. Zusätzliche Käufe brauchen bestätigten Trend, grüne Hauptampel und belastbares CRV. Freies Risikobudget bleibt als Cash stehen.')
         table=pd.DataFrame(proposal['rows'])

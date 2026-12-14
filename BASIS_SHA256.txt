@@ -13,7 +13,10 @@ NEU  modules/pie_groups.py
 NEU  modules/pie_planner.py
 NEU  modules/pie_planner_ui.py
 NEU  modules/pie_research.py
+NEU  modules/pie_units.py
 NEU  modules/pie_valuation.py
+2ac1ba082638af430b9686bd0da170c5a7f8723efe2e5f40ecab03118ac2cec7  modules/provider_manager.py
+NEU  modules/quote_metadata.py
 28917e24d909140eaadee108341d9c93d9ab3dd96ff4a827722f449d421ea611  modules/radar_patterns.py
 d875a941807935882e58e0cc3366b74be66cb91da4c1e4d2edc901cea62a5090  modules/trade_watch_ui.py
 NEU  tests/test_early_reversal_da.py
@@ -21,6 +24,7 @@ NEU  tests/test_early_reversal_da.py
 36f910fa18b1ca0dd862dfac79c341fa9e97f0801d815cc1e83ec2213ac8fdb5  tests/test_pattern_details_co.py
 NEU  tests/test_pattern_relevance_db.py
 NEU  tests/test_pie_csv_import_de.py
+NEU  tests/test_pie_currency_di.py
 NEU  tests/test_pie_groups_df.py
 NEU  tests/test_pie_persistence_dh.py
 NEU  tests/test_pie_planner_dc.py

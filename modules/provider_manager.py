@@ -133,8 +133,10 @@ class YahooProvider:
 
     def history(self, symbol: str, **kwargs) -> pd.DataFrame:
         try:
-            frame = self.ticker(symbol).history(**kwargs)
-            return frame if isinstance(frame, pd.DataFrame) else pd.DataFrame()
+            ticker = self.ticker(symbol)
+            frame = ticker.history(**kwargs)
+            from modules.quote_metadata import from_loaded_ticker
+            return from_loaded_ticker(frame, ticker, symbol) if isinstance(frame, pd.DataFrame) else pd.DataFrame()
         except Exception as exc:
             if _looks_rate_limited(exc):
                 raise MarketDataRateLimitError(str(exc)) from exc
@@ -253,7 +255,8 @@ def _raw_yahoo_chart_history(symbol: str, **kwargs) -> pd.DataFrame:
                         frame[col] = pd.to_numeric(frame[col], errors="coerce") * ratio
                     frame["Close"] = adj_close
             frame = frame.dropna(subset=["Close"]).sort_index()
-            return frame
+            from modules.quote_metadata import attach
+            return attach(frame, result.get("meta"), symbol)
         except MarketDataRateLimitError:
             raise
         except Exception as exc:

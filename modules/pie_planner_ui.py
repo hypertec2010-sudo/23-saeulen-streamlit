@@ -4,16 +4,17 @@ import json
 import pandas as pd
 from modules import pie_planner as engine
 from modules import pie_valuation as valuation
+from modules.pie_groups import resolve as resolve_group, text as group_text, fill_missing
 
 
 def _seed(frame,config):
+    scan={str(r.get('Ticker') or '').strip().upper():r for r in frame.to_dict('records')}
     prior={str(r['Ticker']).strip().upper():{'Im Pie':True,'Ticker':str(r['Ticker']).strip().upper(),
-           'Gruppe':r.get('Gruppe',''),valuation.QUANTITY:r.get(valuation.QUANTITY)} for r in config.get('holdings',[])}
+           'Gruppe':resolve_group(r,scan.get(str(r['Ticker']).strip().upper())),valuation.QUANTITY:r.get(valuation.QUANTITY)} for r in config.get('holdings',[])}
     for row in frame.to_dict('records'):
         symbol=str(row.get('Ticker') or '').strip().upper()
         if symbol and symbol not in prior:
-            group=str(row.get('__env_sector') or '').strip()
-            if group.casefold() in {'nan','none','n/a','-','unbekannt'}:group=''
+            group=resolve_group(scan=row)
             prior[symbol]={'Im Pie':False,'Ticker':symbol,'Gruppe':group,valuation.QUANTITY:0.}
     result=pd.DataFrame([prior[t] for t in sorted(prior)],columns=['Im Pie','Ticker','Gruppe',valuation.QUANTITY])
     result[valuation.QUANTITY]=pd.to_numeric(result[valuation.QUANTITY],errors='coerce').astype(float)
@@ -50,7 +51,7 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
         seed=_seed(frame,config)
         seed_key=sha256(seed['Ticker'].to_json().encode()).hexdigest()[:10]
         edited=st.data_editor(seed,num_rows='dynamic',hide_index=True,use_container_width=True,
-            key=key+f'_shares_dd_{revision}_'+seed_key,column_config={'Im Pie':st.column_config.CheckboxColumn('Im Pie',default=False),
+            key=key+f'_shares_df_{revision}_'+seed_key,column_config={'Im Pie':st.column_config.CheckboxColumn('Im Pie',default=False),
             valuation.QUANTITY:st.column_config.NumberColumn('Stückzahl inkl. Bruchstücke',min_value=0.,format='%.12f'),
             'Gruppe':st.column_config.TextColumn('Risikogruppe / Sektor')})
         chosen=edited.loc[edited['Im Pie'].fillna(False).astype(bool),['Ticker','Gruppe',valuation.QUANTITY]].copy()
@@ -67,6 +68,20 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
                 ('minimum','Mindeständerung in Prozentpunkten',0.,100.),('turnover','Maximales gesamtes Änderungsvolumen % je Prüfung',.1,200.),('min_crv','Mindest-CRV für Aufstockungsprüfung',1.,10.)]:
                 rules[field]=st.number_input(label,min_value=low,max_value=high,value=float(cfg[field]),key=key+f'_{field}_{revision}')
             rules['confirmations']=st.selectbox('Erforderliche unterschiedliche Tagesstände',[2,3],index=[2,3].index(int(cfg['confirmations'])),key=key+f'_confirm_{revision}')
+        missing_groups=sum(not group_text(v) for v in chosen['Gruppe'])
+        if missing_groups:
+            st.info(f'{missing_groups} ausgewählte Pie-Aktien ohne Risikogruppe/Sektor. Vorhandene Scan-Sektoren werden automatisch ergänzt; der CSV-Export enthält keine Sektoren.')
+            common=st.text_input('Gemeinsame Risikogruppe für die fehlenden Angaben',value='',placeholder='z. B. Software / Technologie',key=key+'_common_group')
+            st.caption(f"Eigene Risikogruppe für die ausgewählten Aktien ohne Angabe. Bestehende Gruppen bleiben erhalten. Nur passend zusammengehörende Titel gemeinsam zuordnen: Für die gemeinsame Gruppe gilt die eingestellte Grenze von {rules['max_group']:.1f} % des Strategiekapitals. Noch nicht dauerhaft gespeichert.")
+            if st.button('Fehlende Gruppen ergänzen',key=key+'_fill_groups'):
+                try:
+                    filled=valuation.clean_holdings(fill_missing(chosen,common))
+                    state['config']=dict(config,holdings=filled,input_mode='shares',cash=cash,currency=currency,
+                        quantity_date=quantity_date.isoformat(),rules=rules)
+                    state['revision']=revision+1
+                    st.session_state[key]=state
+                    st.rerun()
+                except ValueError as exc:st.info(str(exc))
         try:
             clean=valuation.clean_holdings(chosen)
             if quantity_date > pd.Timestamp.now(tz='Europe/Berlin').date():

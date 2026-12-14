@@ -6,6 +6,7 @@ import math
 import re
 import pandas as pd
 from modules.pie_valuation import QUANTITY
+from modules.pie_groups import resolve as resolve_group
 
 MAX_BYTES=2_000_000
 
@@ -58,8 +59,7 @@ def mapping_table(package,frame,config):
     for r in package['rows']:
         # Never guess a suffix, ADR, share class, name match or alternate listing.
         target=str(known.get(r['source']) or (r['source'] if r['source'] in scan or r['source'] in prior else '')).strip().upper()
-        group=str(prior.get(target,{}).get('Gruppe') or scan.get(target,{}).get('__env_sector') or '').strip()
-        if group.casefold() in {'nan','none','n/a','-','unbekannt'}:group=''
+        group=resolve_group(prior.get(target),scan.get(target))
         result.append({'CSV-Symbol':r['source'],'Name':r['name'],'Ticker':target,'Gruppe':group,QUANTITY:r['quantity']})
     return pd.DataFrame(result)
 
@@ -78,8 +78,7 @@ def prepare(package,mapping,frame,config,*,quantity_date):
         m=indexed[r['source']];target=_text(m.get('Ticker')).upper()
         if not re.fullmatch(r'[A-Z0-9][A-Z0-9.\-]{0,23}',target) or target in seen:
             raise ValueError(r['source']+': eindeutigen Analyse-Ticker zuordnen; keine doppelten Ziel-Ticker.')
-        group=_text(m.get('Gruppe')) or _text(prior.get(target,{}).get('Gruppe')) or _text(scan.get(target,{}).get('__env_sector'))
-        if group.casefold() in {'nan','none','n/a','-','unbekannt'}:group=''
+        group=resolve_group(prior.get(target),scan.get(target),m.get('Gruppe'))
         holdings.append(dict(Ticker=target,Gruppe=group,**{QUANTITY:r['quantity']}))
         seen.add(target);mapping_out[r['source']]=target
     date=pd.Timestamp(quantity_date)

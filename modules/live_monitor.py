@@ -2261,6 +2261,7 @@ def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen"
     _early_da = r.get("early_reversal_pkg")
     if not isinstance(_early_da,dict) or _early_da.get("policy")!=EARLY_POLICY or _early_da.get("basis_date")!=_support_map_ck.get("basis_date"):
         _early_da = build_early_reversal(r,daily_context=_support_map_ck,pattern_package=_chart_patterns_cm)
+    from modules.pie_groups import sector as _pie_sector_df
     from modules.pie_valuation import build_quote as _pie_quote_dd
     return {
         "__pie_quote": _pie_quote_dd(r, _chart_patterns_cm),
@@ -2274,7 +2275,7 @@ def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen"
         "__support_map": _support_map_ck,
         "Support-Kurz": support_brief(_support_map_ck),
         **_package_fields_v3020,
-        "__env_sector": str(r.get("sector") or r.get("sector_label") or (r.get("info") or {}).get("sector") or ""),
+        "__env_sector": _pie_sector_df(r),
         "__env_industry": str(r.get("industry") or r.get("industry_label") or (r.get("info") or {}).get("industry") or ""),
         "__env_stock": stock_daily(r),
         "Ampel": status_icon,

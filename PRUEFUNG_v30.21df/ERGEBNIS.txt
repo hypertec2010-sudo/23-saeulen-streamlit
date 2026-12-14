@@ -1,0 +1,35 @@
+1296 Tests bestanden, eine bekannte CI-Ausnahme. 122 gezielte Pie-Fälle,
+190 gezielte Fälle unter Pandas 3.0.2 und Regressionsskript erfolgreich.
+
+16 neue Sektor-Prüfungen: leere alte Gruppen und Platzhalter werden aus
+Scan-Feldern ergänzt, verschiedene Sektor-Feldnamen, Vorrang echter eigener
+Gruppen, keine Sektorvermutung ohne Daten, Import-Zuordnung und Übernahme,
+gemeinsame Ergänzung ohne Änderung der Stückzahlen, echte Streamlit-Maske
+mit vorhandenen importierten Beständen, Ergänzen und dauerhaftes Speichern
+unter Beibehaltung von Cash und CSV-Tickerzuordnung.
+
+23 CSV-Prüfungen: Exportformat, Total-Zeile, Bruchstückzahl, ausdrückliche
+Notierungszuordnung ohne Suffixraten, kompletter Ersatz statt Addition,
+Entfernung vorheriger Bestände, fehlerhafte/negative/doppelte Angaben,
+UTF-8/BOM und Semikolon/Dezimalkomma, gespeicherte Zuordnungen, tatsächlicher
+Streamlit-Import über Vorschau/Übernahme/Speichern und Fortbestand der neuen
+Stückzahlen nach erneutem Rendern. Vorgelegte CSV lokal als 15 Aktien plus
+separate Total-Zeile gelesen; keine Nutzerdaten in das Testpaket übernommen.
+
+45 Prüfungen zur Mengenbewertung: Bruchstücke und Erhalt gespeicherter
+Stückzahlen, mehrere Währungen, GBP versus GBp/GBX, Tageskurs statt Livepreis,
+keine Ableitung aus Anzeige-Währung, alte Istwerte ohne automatische Migration,
+fehlende/falsche/doppelte/veraltete/zukünftige Kurse, Abruf vor Tagesabschluss,
+fehlende/zu alte/zukünftige/falsche FX-Belege, datierter ECB-Ersatzstand,
+expliziter Nullbestand versus fehlende Stückzahl, komplette Bewertung gesperrt
+bei einer fehlenden Position, Snapshot und tatsächliche History-Bereinigung,
+echte Streamlit-Maske inklusive expliziter Speicherung ohne Kursdaten,
+FX-Batch erst beim Öffnen, präzise Stückzahlen nach Speichern eines Vorschlags,
+Cash wird beim Wechsel der Basiswährung nicht einfach neu beschriftet.
+Die bestehenden Pie-Strategie-, Grenzen-, Nutzer- und Papiervergleichstests
+sowie Tests der übrigen App sind im Gesamtlauf enthalten.
+Keine echten Broker-/Provider-Anfragen oder Nutzerdaten für die Tests.
+
+Die bekannte Ausnahme betrifft die im Ausgangsprojekt fehlende Datei
+.github/workflows/quality.yml. Kein bestandener CI-/Deploymentnachweis und
+kein empirischer Nachweis eines Renditevorteils der Gewichtungsregeln.

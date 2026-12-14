@@ -181,7 +181,7 @@ def test_pie_ui_is_off_by_default_and_does_not_read_storage_or_scan():
         def __getattr__(self,key):raise AssertionError('No storage or provider while off')
     render(UI(),pd.DataFrame([{'Ticker':'HALO'}]),storage=Storage(),watchlist='Pie')
     source=(Path(__file__).parents[1]/'legacy_app.py').read_text()
-    assert '_render_pie_dc(st, _summary_frame_v3021l, storage=_storage_v280, watchlist=selected_watchlist_name)' in source
+    assert '_render_pie_dc(st, _summary_frame_v3021l, storage=_storage_v280, watchlist=selected_watchlist_name, fx_resolver=_v303i_resolve_auto_fx)' in source
 
 
 @pytest.mark.parametrize('bad',['risk_ticker','risk_date','missing_basis','version','earnings','extended','chart_date'])
@@ -246,17 +246,22 @@ from hashlib import sha256
 from modules.pie_planner_ui import render
 key='pie_dc_'+sha256(b'owner|Mein Pie').hexdigest()[:16]
 st.session_state.setdefault(key,{'owner':'owner','history':{},'reviews':[],
- 'config':{'holdings':[{'Ticker':'HALO','Gruppe':'Tech','Istwert':1000.}],'cash':100.,'currency':'EUR'}})
+ 'config':{'holdings':[{'Ticker':'HALO','Gruppe':'Tech','Stückzahl':10.}],'cash':100.,'currency':'EUR'}})
 class Storage:
     user_id='owner'
     def load_namespace(self,*a,**k):raise AssertionError('No load until explicitly requested')
     def save_namespace(self,*a,**k):raise AssertionError('No save until explicitly requested')
-render(st,pd.DataFrame([{'Ticker':'HALO','Ampel':'🔴'}]),storage=Storage(),watchlist='Pie')
+from modules.chart_markets import completed_day
+from modules.pie_valuation import build_quote
+now=pd.Timestamp.now(tz='UTC');day=completed_day(now,'US').isoformat()
+p=dict(policy='chart_patterns_v30.21cm',ticker='HALO',available=True,basis_date=day,chart=[dict(date=day,close=100.)])
+q=build_quote(dict(ticker='HALO',info={'currency':'EUR'},history_metadata={'fetched_at':now.isoformat()}),p)
+render(st,pd.DataFrame([{'Ticker':'HALO','Ampel':'🔴','__pie_quote':q}]),storage=Storage(),watchlist='Pie')
 '''
     app=AppTest.from_string(script).run(timeout=20)
     app.toggle[0].set_value(True).run()
-    assert not app.exception and len(app.dataframe)==2
-    proposal=app.dataframe[1].value
+    assert not app.exception and len(app.dataframe)==3
+    proposal=app.dataframe[2].value
     assert proposal.iloc[0]['Ticker']=='HALO' and 'Vorschlag %' in proposal
     assert proposal.iloc[0]['Ist %']==pytest.approx(round(1000/1100*100,2))
 
@@ -300,7 +305,7 @@ def test_rounded_internal_pie_weights_sum_to_exactly_one_hundred():
 def test_pie_editor_seed_does_not_move_manual_values_to_another_ticker_when_scan_order_changes():
     from modules.pie_planner_ui import _seed
     frame=pd.DataFrame([{'Ticker':'ZZZ','__env_sector':'Tech'},{'Ticker':'AAA','__env_sector':'Health'}])
-    config={'holdings':[{'Ticker':'ZZZ','Gruppe':'Tech','Istwert':1234.}]}
+    config={'holdings':[{'Ticker':'ZZZ','Gruppe':'Tech','Stückzahl':12.34567890123}]}
     first=_seed(frame,config);second=_seed(frame.iloc[::-1],config)
     pd.testing.assert_frame_equal(first,second)
-    assert first.loc[first['Ticker']=='ZZZ','Istwert'].iloc[0]==1234.
+    assert first.loc[first['Ticker']=='ZZZ','Stückzahl'].iloc[0]==12.34567890123

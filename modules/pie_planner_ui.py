@@ -1,27 +1,32 @@
-"""Explicit advisory Pie workbench using manual holdings and existing scans."""
+"""Explicit advisory Pie workbench using fractional holdings and existing scans."""
 from hashlib import sha256
 import json
 import pandas as pd
 from modules import pie_planner as engine
+from modules import pie_valuation as valuation
 
 
 def _seed(frame,config):
-    prior={str(r['Ticker']).upper():dict(r,**{'Im Pie':True}) for r in config.get('holdings',[])}
+    prior={str(r['Ticker']).strip().upper():{'Im Pie':True,'Ticker':str(r['Ticker']).strip().upper(),
+           'Gruppe':r.get('Gruppe',''),valuation.QUANTITY:r.get(valuation.QUANTITY)} for r in config.get('holdings',[])}
     for row in frame.to_dict('records'):
         symbol=str(row.get('Ticker') or '').strip().upper()
         if symbol and symbol not in prior:
             group=str(row.get('__env_sector') or '').strip()
             if group.casefold() in {'nan','none','n/a','-','unbekannt'}:group=''
-            prior[symbol]={'Im Pie':False,'Ticker':symbol,'Gruppe':group,'Istwert':0.}
-    return pd.DataFrame([prior[t] for t in sorted(prior)],columns=['Im Pie','Ticker','Gruppe','Istwert'])
+            prior[symbol]={'Im Pie':False,'Ticker':symbol,'Gruppe':group,valuation.QUANTITY:0.}
+    result=pd.DataFrame([prior[t] for t in sorted(prior)],columns=['Im Pie','Ticker','Gruppe',valuation.QUANTITY])
+    result[valuation.QUANTITY]=pd.to_numeric(result[valuation.QUANTITY],errors='coerce').astype(float)
+    return result
 
 
-def render(st,frame,*,storage,watchlist):
+
+def render(st,frame,*,storage,watchlist,fx_resolver=None):
     if not isinstance(frame,pd.DataFrame) or frame.empty:return
     with st.expander('Pie-Planung · experimenteller Papierplan',expanded=False):
         if not st.toggle('Pie-Planung öffnen',value=False,key='pie_dc_enabled'):return
         st.caption('Signalquelle: '+str(watchlist))
-        st.caption('Eigene Pie-Istwerte erfassen. Screener-Positionen und Brokerbestände werden nicht verändert. Vorschläge sind noch nicht als profitable Strategie validiert.')
+        st.caption('Eigene Bruchstückzahlen erfassen. Screener-Positionen und Brokerbestände werden nicht verändert. Vorschläge sind noch nicht als profitable Strategie validiert.')
         name=st.text_input('Name des Pies',value='Mein Pie',key='pie_dc_name').strip()
         if not name:st.info('Pie-Namen eingeben.');return
         owner=str(getattr(storage,'user_id','') or '')
@@ -34,18 +39,22 @@ def render(st,frame,*,storage,watchlist):
                 st.rerun()
             except (ValueError,RuntimeError) as exc:st.error(str(exc));return
         config=state.get('config') or {};revision=state.get('revision',0)
-        currency=st.selectbox('Basiswährung aller Istwerte',['EUR','USD','GBP','CHF'],index=['EUR','USD','GBP','CHF'].index(config.get('currency','EUR')),key=key+f'_currency_{revision}')
-        st.caption('Alle Pie-Aktien auswählen, auch rote und im Scan fehlende. Istwert ist der aktuelle Positionswert bereits in dieser Basiswährung, nicht Stückzahl oder Aktienkurs. Keine automatische Währungsumrechnung.')
+        currency=st.selectbox('Basiswährung der Pie-Bewertung',['EUR','USD','GBP','CHF'],index=['EUR','USD','GBP','CHF'].index(config.get('currency','EUR')),key=key+f'_currency_{revision}')
+        st.caption('Alle Pie-Aktien auswählen, auch rote und im Scan fehlende. Stückzahl ist die tatsächliche Anzahl inklusive Bruchstücken. Werte werden aus gespeicherten abgeschlossenen Tageskursen berechnet; keine zusätzlichen Yahoo-Abfragen.')
+        if any('Istwert' in r and valuation.QUANTITY not in r for r in config.get('holdings',[])):
+            st.info('Dieser Pie enthält bisher manuelle Istwerte. Bitte die tatsächlichen Stückzahlen ergänzen. Alte Euro-Werte werden weder umgerechnet noch als Stückzahl übernommen.')
+        if currency != config.get('currency',currency):
+            st.warning('Basiswährung geändert: Liquidität in der neuen Währung eingeben. Der bisherige Cashbetrag wird nicht automatisch umgerechnet.')
         seed=_seed(frame,config)
         seed_key=sha256(seed['Ticker'].to_json().encode()).hexdigest()[:10]
         edited=st.data_editor(seed,num_rows='dynamic',hide_index=True,use_container_width=True,
-            key=key+f'_holdings_{revision}_'+seed_key,column_config={'Im Pie':st.column_config.CheckboxColumn('Im Pie',default=False),
-            'Istwert':st.column_config.NumberColumn('Istwert in '+currency,min_value=0.),
+            key=key+f'_shares_dd_{revision}_'+seed_key,column_config={'Im Pie':st.column_config.CheckboxColumn('Im Pie',default=False),
+            valuation.QUANTITY:st.column_config.NumberColumn('Stückzahl inkl. Bruchstücke',min_value=0.,format='%.12f'),
             'Gruppe':st.column_config.TextColumn('Risikogruppe / Sektor')})
-        chosen=edited.loc[edited['Im Pie'].fillna(False).astype(bool),['Ticker','Gruppe','Istwert']].copy()
-        value_date=st.date_input('Stand der manuell eingetragenen Istwerte',value=pd.Timestamp(config.get('value_date') or pd.Timestamp.now(tz='Europe/Berlin').date()).date(),key=key+f'_value_date_{revision}')
-        st.caption('Bei jeder Prüfung die Istwerte auf den tatsächlichen Brokerstand aktualisieren. Gespeicherte Vorschläge verändern die Istwerte nicht automatisch.')
-        cash=st.number_input('Freie Liquidität (Pie / Verrechnungskonto) in '+currency,min_value=0.,value=float(config.get('cash',0.)),key=key+f'_cash_{revision}')
+        chosen=edited.loc[edited['Im Pie'].fillna(False).astype(bool),['Ticker','Gruppe',valuation.QUANTITY]].copy()
+        quantity_date=st.date_input('Bestand zuletzt mit dem Broker abgeglichen',value=pd.Timestamp(config.get('quantity_date') or pd.Timestamp.now(tz='Europe/Berlin').date()).date(),key=key+f'_quantity_date_{revision}')
+        st.caption('Stückzahlen nach tatsächlichen Käufen, Verkäufen, Splits oder Wiederanlagen aktualisieren. Kursänderungen allein erfordern keine Änderung. Papier-Vorschläge ändern den Bestand nie automatisch.')
+        cash=st.number_input('Freie Liquidität (Pie / Verrechnungskonto) in '+currency,min_value=0.,value=float(config.get('cash',0.)) if currency==config.get('currency',currency) else 0.,key=key+f'_cash_{revision}_{currency}')
         new_cash=st.number_input('Zusätzliche Einzahlung für diese Planung in '+currency,min_value=0.,value=0.,key=key+'_new_cash')
         cfg=config.get('rules') or engine.DEFAULTS
         with st.expander('Gewichtungsregeln · Startwerte für den Test',expanded=False):
@@ -57,7 +66,38 @@ def render(st,frame,*,storage,watchlist):
                 rules[field]=st.number_input(label,min_value=low,max_value=high,value=float(cfg[field]),key=key+f'_{field}_{revision}')
             rules['confirmations']=st.selectbox('Erforderliche unterschiedliche Tagesstände',[2,3],index=[2,3].index(int(cfg['confirmations'])),key=key+f'_confirm_{revision}')
         try:
-            proposal=engine.plan(chosen,frame,cash=cash,new_cash=new_cash,rules=rules,history=state.get('history'),currency=currency)
+            clean=valuation.clean_holdings(chosen)
+            if quantity_date > pd.Timestamp.now(tz='Europe/Berlin').date():
+                raise ValueError('Bestandsdatum darf nicht in der Zukunft liegen.')
+        except (ValueError,TypeError) as exc:st.info(str(exc));return
+        # Holdings can be saved even when quote/FX data is unavailable. Migration
+        # is explicit and never invents shares from a legacy monetary value.
+        saved_config=dict(input_mode='shares',holdings=clean,cash=cash,currency=currency,
+                          rules=rules,quantity_date=quantity_date.isoformat())
+        prior_reviews=[dict(r,currency=r.get('currency',config.get('currency','EUR'))) for r in state.get('reviews',[])]
+        if st.button('Bestand und Regeln speichern',key=key+'_save_shares',disabled=not owner):
+            try:
+                st.session_state[key]=engine.save(storage,name,dict(owner=owner,config=saved_config,
+                    history=state.get('history') or {},reviews=prior_reviews))
+                st.success('Stückzahlen und Regeln gespeichert. Keine Brokertransaktion ausgelöst.')
+            except (ValueError,RuntimeError) as exc:st.error(str(exc))
+        needed=valuation.required_currencies(clean,frame,currency=currency)
+        fx=None
+        if needed and fx_resolver is not None:
+            try:
+                fx=dict(fx_resolver(needed,base_currency=currency),base_currency=currency)
+            except Exception:
+                st.warning('Wechselkurse nicht verfügbar. Fremdwährungsbestände bleiben unbewertet.')
+        marked=valuation.value(clean,frame,currency=currency,fx=fx)
+        st.caption('Bewertung = Stückzahl × nativer Tagesschluss × Einheitenfaktor × Wechselkurs. GBp/GBX werden durch 100 in GBP umgerechnet. ECB-Kurse sind datierte Referenzwerte (12h Cache), keine Live-Devisenkurse; maximal sieben Kalendertage alt.')
+        st.dataframe(pd.DataFrame(marked['rows']),hide_index=True,use_container_width=True)
+        if not marked['ok']:
+            st.warning('Gesamtbewertung und Gewichtung gesperrt: mindestens ein Bestand hat keinen verwendbaren Kurs oder Wechselkurs. Fehlende Werte werden nicht als null behandelt.')
+            for error in marked['errors']:st.info(error)
+            return
+        st.write(f"Aktienwert aus Tageskursen: {marked['total']:.2f} {currency} · Liquidität separat: {cash:.2f} {currency}")
+        try:
+            proposal=engine.plan(marked['holdings'],frame,cash=cash,new_cash=new_cash,rules=rules,history=state.get('history'),currency=currency)
         except (ValueError,TypeError) as exc:st.info(str(exc));return
         st.caption('Papier-Vorschlag: kein Verkaufsauftrag. Rot allein wird nicht reduziert, frühe Drehung allein nicht aufgestockt. Zusätzliche Käufe brauchen bestätigten Trend, grüne Hauptampel und belastbares CRV. Freies Risikobudget bleibt als Cash stehen.')
         table=pd.DataFrame(proposal['rows'])
@@ -71,10 +111,11 @@ def render(st,frame,*,storage,watchlist):
         st.download_button('Pie-Vorschlag als CSV',table.to_csv(index=False).encode('utf-8-sig'),file_name='CHSM_Pie_Papierplan.csv',mime='text/csv',key=key+'_csv')
         if st.button('Pie und diesen Prüfstand speichern',key=key+'_save',disabled=not owner):
             stamp=pd.Timestamp.now(tz='UTC').isoformat()
-            signature=sha256(json.dumps(sorted((t,s.get('basis_date')) for t,s in proposal['signals'].items())).encode()).hexdigest()[:24]
-            review=dict(key=signature,generated_at=stamp,weights={r['Ticker']:r['Vorschlag %'] for r in proposal['rows']})
-            payload=dict(owner=owner,config=dict(holdings=chosen.to_dict('records'),cash=cash,currency=currency,rules=rules,value_date=value_date.isoformat()),
-                         history=proposal['history'],reviews=[review])
+            signature=sha256(json.dumps([currency,sorted((t,s.get('basis_date')) for t,s in proposal['signals'].items())]).encode()).hexdigest()[:24]
+            review=dict(key=signature,generated_at=stamp,currency=currency,weights={r['Ticker']:r['Vorschlag %'] for r in proposal['rows']},
+                        valuation=dict(rows=marked['rows'],total=marked['total'],quantity_date=quantity_date.isoformat(),
+                                       fx_snapshot_id=(fx or {}).get('snapshot_id','')))
+            payload=dict(owner=owner,config=saved_config,history=proposal['history'],reviews=prior_reviews+[review])
             try:
                 st.session_state[key]=engine.save(storage,name,payload)
                 st.success('Pie-Prüfstand gespeichert. Keine Brokertransaktion ausgelöst.')
@@ -87,7 +128,7 @@ def render(st,frame,*,storage,watchlist):
             if upload is not None:
                 try:
                     from modules.pie_research import compare
-                    result=compare(pd.read_csv(upload),state.get('reviews') or [],equity=rules['max_equity'],cost_bps=costs)
+                    result=compare(pd.read_csv(upload),[r for r in prior_reviews if r['currency']==currency],equity=rules['max_equity'],cost_bps=costs)
                     st.caption(result['assumptions'])
                     st.dataframe(pd.DataFrame([{'Strategie':k,'Rendite %':v['return_pct'],'Max. Rückgang %':v['max_drawdown_pct'],'Kosten Indexpunkte':v['cost_index_points']} for k,v in result['strategies'].items()]),hide_index=True,use_container_width=True)
                     paths=pd.DataFrame({k:v['path'] for k,v in result['strategies'].items()},index=pd.to_datetime(result['dates']))

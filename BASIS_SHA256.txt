@@ -10,6 +10,7 @@ NEU  modules/pattern_relevance.py
 NEU  modules/pie_planner.py
 NEU  modules/pie_planner_ui.py
 NEU  modules/pie_research.py
+NEU  modules/pie_valuation.py
 28917e24d909140eaadee108341d9c93d9ab3dd96ff4a827722f449d421ea611  modules/radar_patterns.py
 d875a941807935882e58e0cc3366b74be66cb91da4c1e4d2edc901cea62a5090  modules/trade_watch_ui.py
 NEU  tests/test_early_reversal_da.py
@@ -17,4 +18,5 @@ NEU  tests/test_early_reversal_da.py
 36f910fa18b1ca0dd862dfac79c341fa9e97f0801d815cc1e83ec2213ac8fdb5  tests/test_pattern_details_co.py
 NEU  tests/test_pattern_relevance_db.py
 NEU  tests/test_pie_planner_dc.py
+NEU  tests/test_pie_valuation_dd.py
 0640a1a8e58587c8992d71eb0687b108df23670692ec17bfd8c5815d0ba2bca7  tests/test_radar_patterns_cn.py

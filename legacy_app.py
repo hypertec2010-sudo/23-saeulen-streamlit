@@ -21534,7 +21534,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                             from modules.data_freshness import render_freshness_summary
                             render_freshness_summary(st, _summary_frame_v3021l, now=_v305b_berlin_now())
                             from modules.pie_planner_ui import render as _render_pie_dc
-                            _render_pie_dc(st, _summary_frame_v3021l, storage=_storage_v280, watchlist=selected_watchlist_name)
+                            _render_pie_dc(st, _summary_frame_v3021l, storage=_storage_v280, watchlist=selected_watchlist_name, fx_resolver=_v303i_resolve_auto_fx)
                             from modules.trade_watch_ui import render_capture as _capture_trade_watch_bx
                             _capture_trade_watch_bx(st, _summary_frame_v3021l, key="watch_screener")
 

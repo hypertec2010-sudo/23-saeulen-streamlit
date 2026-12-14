@@ -1,0 +1,102 @@
+CHSM v30.21dc · Sammelpatch ab v30.21cz (auch auf da/db) · 14.12.2026
+
+1. App beenden und bisherigen Projektordner sichern.
+2. ZIP-Inhalt in den Projektordner entpacken; gleichnamige Dateien ersetzen,
+   neue Module/Tests übernehmen.
+3. App neu starten. Versionsanzeige v30.21dc. Keine neue Paketinstallation
+   für die Pie-Funktion. Das Kalenderpaket aus cz bleibt für weitere Börsen nötig.
+
+Der Sammelpatch enthält auch die bereits bereitgestellte Frühampel (da) und
+die zeitnahe Chartmuster-Auswahl (db). Diese Updates müssen nicht separat
+nacheinander eingespielt werden, wenn mindestens cz installiert ist.
+
+Öffnen: Live-Screener mit vorhandenem Watchlist-Scan, Bereich
+Pie-Planung · experimenteller Papierplan, Schalter Pie-Planung öffnen.
+Der Bereich ist standardmäßig ausgeschaltet und ruft dabei nichts ab.
+
+Erste Nutzung:
+- Pie-Namen wählen. Für einen schon gespeicherten Pie ausdrücklich laden.
+- Alle zum Pie gehörenden Aktien markieren, auch rote Titel. Fehlende Ticker
+  können im Editor ergänzt werden. Fehlt der Scan, erscheint Daten fehlen.
+- Istwert je Aktie in EINER Basiswährung und Risikogruppe/Sektor eintragen.
+  Istwert = aktueller Positionswert, nicht Stückzahl oder Preis je Aktie.
+- Freie Liquidität und eine eventuelle zusätzliche Einzahlung eingeben.
+- Vorschlag, Gründe, Cash und eventuelle Restverletzungen der Grenzen prüfen.
+- Pie und diesen Prüfstand speichern. Das speichert private Papierdaten, keine
+  Broker-Orders. Wiederholte Speicherung derselben Tageskerze zählt nur einmal.
+- Bei späteren Prüfungen die tatsächlichen Broker-Istwerte aktualisieren.
+  Ein früherer Vorschlag wird nie als tatsächlich ausgeführte Order verbucht.
+
+Wichtig zu Gewichten/Cash:
+Ist %, Regelziel % und Vorschlag % beziehen sich auf das gesamte erfasste
+Strategiekapital: Aktien plus Liquidität inklusive geplanter Einzahlung.
+Pie intern % verteilt nur den vorgesehenen Aktienanteil auf genau 100,00 %.
+Die internen Prozente ersetzen die Reserve nicht. Gewünschte Liquidität
+separat vorhalten; interne Zielgewichte allein steuern keine Cash-Reserve.
+Es gibt keine direkte Trading-212-Verbindung und keinen automatischen Import
+von aktuellen Brokerpositionen. Die bestehenden Screener-Positionen, der
+Brokerimport, Ein-/Ausstiege und Journalbuchungen werden nicht verändert.
+CSV ist eine Prüfnotiz, keine ausführbare Orderdatei.
+
+Portfolio-Signale:
+- Aufstockung prüfen: Kurs über steigender MA50, Hauptampel grün, keine als
+  weit gelaufen markierte frühe Erholung und keine bekannte Earnings-Sperre.
+  Zusätzlich benötigt die Umsetzung eine passende gemeinsame Risikobasis
+  mit aktuellem Tagesdatum, belastbarer Stop-/Zielqualität und Mindest-CRV.
+- Reduktion prüfen: neues 20-Tage-Schlusstief mit 0,1-ATR-Toleranz, frisches
+  bestätigtes bärisches Muster (Swing-Handelsnähe) oder Kurs unter fallender
+  MA50 bei mindestens 5 Prozent Rückgang über 20 Tageskerzen.
+- Beibehalten: fehlende bestätigte Portfolioänderung. Rot allein bedeutet
+  keine Reduktion; die grüne Frühampel allein keine Übergewichtung.
+- Daten fehlen: Ticker, Paket, Tagesdatum oder Kursdaten nicht eindeutig/frisch.
+  Keine signalbedingten Käufe. Manuell gewählte Risikogrenzen können unabhängig
+  davon Reduktionsbedarf aus den eingegebenen Istwerten anzeigen.
+
+Standardregeln für einen Papier-Test, ausdrücklich nicht optimiert:
+90 Prozent maximale Aktienquote, 10 Prozent je Aktie, 30 Prozent je selbst
+zugeordneter Risikogruppe. Referenzgewicht = maximale Aktienquote / Anzahl
+Pie-Aktien. Bestätigte positive Signale streben 1,25x, bestätigte schwache
+Signale 0,5x Referenzgewicht an. Hold/Unknown erhöhen nicht automatisch auf
+Gleichgewicht. Regelziele werden gedeckelt; frei werdendes Budget wird NICHT
+auf die letzten grünen Titel umverteilt. Rest bleibt als Liquidität.
+
+Zwei unterschiedliche Tagesstände erforderlich (optional drei), maximal
+14 Kalendertage auseinander; andere Zwischenzustände unterbrechen die Folge.
+Empfohlener organisatorischer Prüfrhythmus zum Testen: fester wöchentlicher
+Termin. Es ist keine automatische Zeitplanung eingerichtet.
+Mindeständerung 1 Prozentpunkt, maximal 2 Prozentpunkte pro Aktie und maximal
+10 Prozent gesamtes Kauf-/Verkaufsvolumen je Prüfung. Verkäufe/Reduktionen
+werden vor Käufen berücksichtigt; bei knappen Grenzen zuerst die größten
+Änderungen, bei Gleichstand nach Ticker. Das ist eine deterministische
+Startregel, keine Handelskostenoptimierung. Alle Werte sind anpassbar.
+
+Regelziel ist die begrenzte längerfristige Verteilung; Vorschlag berücksichtigt
+Schritt- und Gesamtvolumengrenze, Mindeständerung und finanzierbare Käufe.
+Bestehende Risikoüberschreitungen können daher zunächst fortbestehen; sie
+werden ausdrücklich gewarnt. Keine neuen Käufe über Einzel-/Gruppen-/Cash-
+grenzen. Persönliche Ausstiegsregeln und dringende Strukturbrüche unabhängig
+von dem langsamen Pie-Prüfrhythmus beurteilen.
+Kosten und Steuern sind in den vorgeschlagenen Beträgen NICHT abgezogen.
+Risikogruppen werden selbst zugeordnet; dies ist keine vollständige Analyse
+von Korrelationen, Volatilität oder aller übrigen Depotbestände.
+
+Optionaler Renditevergleich:
+- Tatsächlich gespeicherte Papier-Prüfstände, mindestens zwei Datumsstände.
+- Eigene CSV: Datum,Ticker,TR_Index. Total-Return-Indizes müssen Dividenden,
+  Kapitalmaßnahmen und Währungseffekt in derselben Basiswährung abbilden.
+- Ein vollständiger fester Aktienkorb auf allen gemeinsamen Datumspunkten.
+  Keine rückwirkende Auswahl heutiger Gewinner, keine fehlenden Indexwerte. Datum im Format YYYY-MM-DD.
+- Vergleich: Halten, wöchentliche Gleichgewichtung, gespeicherte Pie-Vorschläge.
+  Gleiche Anfangsaktienquote und gleicher Startwert 100. Cash verdient null.
+- Signalumsetzung frühestens am nächsten gelieferten Schlussstand, nicht
+  rückwirkend am Signal-Schluss. Kosten je gehandeltem Kauf-/Verkaufsvolumen.
+- Modell vor Steuern; keine Ein-/Auszahlungen oder tatsächlichen Brokerpreise
+  simuliert. Heutige Ampeln werden nicht als historische Signale verwendet.
+
+Es wurde noch KEIN Renditevorteil dieser Regel gegenüber Halten oder einfacher
+Gleichgewichtung nachgewiesen. Vor realer Nutzung zunächst Papiervergleich.
+Die Tests prüfen Implementierung und Grenzen, nicht profitable Handelsregeln.
+
+Trading-212-Dokumentation zu Zielgewichten/Rebalancing:
+https://helpcentre.trading212.com/hc/en-us/articles/30673480292637-Editing-a-Pie-Adding-Removing-slices
+https://helpcentre.trading212.com/hc/en-us/articles/360009598498-Pie-Rebalancing-Score

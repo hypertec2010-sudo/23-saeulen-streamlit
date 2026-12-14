@@ -1,0 +1,18 @@
+1212 Tests bestanden, eine bekannte CI-Ausnahme. 38 neue gezielte Fälle,
+106 gezielte Fälle unter Pandas 3.0.2 und Regressionsskript erfolgreich.
+
+Prüfungen: rote Einstiegsampel/grüne Frühampel allein ohne Umschichtung,
+bestätigter Trend mit passender aktueller Risikobasis, CRV-/Earnings-/Daten-
+sperren, wiederholte Scans einer Tageskerze, Signalwechsel/alte Beobachtungen,
+Cash-, Einzelwert-, Gruppen-, Schritt- und Gesamtvolumengrenzen, fehlende
+Bestände und Währungen ohne Vermischung von Aktienkursen und Positionswerten,
+alle schwach ohne Zwangsumverteilung, Random-Szenarien mit 15 Aktien,
+Nutzerzuordnung und Schutz vor Speichern nach Ladefehler, stabile Tickerzuordnung trotz umsortiertem Scan, echter Streamlit-
+Bereich standardmäßig aus und mit manuell erfassten Istwerten, interne
+Pie-Gewichte gerundet genau 100 Prozent, Papiervergleich mit späterer
+Ausführung/Kosten/fester Mitgliedschaft und Ablehnung von Scheinbacktests.
+Keine echten Broker-/Provider-Anfragen oder Nutzerdaten für die Tests.
+
+Die bekannte Ausnahme betrifft die im Ausgangsprojekt fehlende Datei
+.github/workflows/quality.yml. Kein bestandener CI-/Deploymentnachweis und
+kein empirischer Nachweis eines Renditevorteils der neuen Gewichtungsregeln.

@@ -39,6 +39,8 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
                 st.rerun()
             except (ValueError,RuntimeError) as exc:st.error(str(exc));return
         config=state.get('config') or {};revision=state.get('revision',0)
+        from modules.pie_csv_import import render_import
+        render_import(st,frame,state,key=key)
         currency=st.selectbox('Basiswährung der Pie-Bewertung',['EUR','USD','GBP','CHF'],index=['EUR','USD','GBP','CHF'].index(config.get('currency','EUR')),key=key+f'_currency_{revision}')
         st.caption('Alle Pie-Aktien auswählen, auch rote und im Scan fehlende. Stückzahl ist die tatsächliche Anzahl inklusive Bruchstücken. Werte werden aus gespeicherten abgeschlossenen Tageskursen berechnet; keine zusätzlichen Yahoo-Abfragen.')
         if any('Istwert' in r and valuation.QUANTITY not in r for r in config.get('holdings',[])):
@@ -72,12 +74,12 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
         except (ValueError,TypeError) as exc:st.info(str(exc));return
         # Holdings can be saved even when quote/FX data is unavailable. Migration
         # is explicit and never invents shares from a legacy monetary value.
-        saved_config=dict(input_mode='shares',holdings=clean,cash=cash,currency=currency,
+        saved_config=dict(config,input_mode='shares',holdings=clean,cash=cash,currency=currency,
                           rules=rules,quantity_date=quantity_date.isoformat())
         prior_reviews=[dict(r,currency=r.get('currency',config.get('currency','EUR'))) for r in state.get('reviews',[])]
         if st.button('Bestand und Regeln speichern',key=key+'_save_shares',disabled=not owner):
             try:
-                st.session_state[key]=engine.save(storage,name,dict(owner=owner,config=saved_config,
+                st.session_state[key]=engine.save(storage,name,dict(owner=owner,config=saved_config,revision=revision,
                     history=state.get('history') or {},reviews=prior_reviews))
                 st.success('Stückzahlen und Regeln gespeichert. Keine Brokertransaktion ausgelöst.')
             except (ValueError,RuntimeError) as exc:st.error(str(exc))
@@ -115,7 +117,7 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
             review=dict(key=signature,generated_at=stamp,currency=currency,weights={r['Ticker']:r['Vorschlag %'] for r in proposal['rows']},
                         valuation=dict(rows=marked['rows'],total=marked['total'],quantity_date=quantity_date.isoformat(),
                                        fx_snapshot_id=(fx or {}).get('snapshot_id','')))
-            payload=dict(owner=owner,config=saved_config,history=proposal['history'],reviews=prior_reviews+[review])
+            payload=dict(owner=owner,config=saved_config,revision=revision,history=proposal['history'],reviews=prior_reviews+[review])
             try:
                 st.session_state[key]=engine.save(storage,name,payload)
                 st.success('Pie-Prüfstand gespeichert. Keine Brokertransaktion ausgelöst.')

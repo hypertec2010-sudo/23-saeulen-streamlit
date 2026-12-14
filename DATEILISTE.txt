@@ -1,10 +1,10 @@
 BASIS_SHA256.txt
-INSTALLATION_v30.21dd.txt
-PRUEFUNG_v30.21dd/ERGEBNIS.txt
-PRUEFUNG_v30.21dd/pandas302.log
-PRUEFUNG_v30.21dd/pie_tests312.log
-PRUEFUNG_v30.21dd/regression312.log
-PRUEFUNG_v30.21dd/tests312.log
+INSTALLATION_v30.21de.txt
+PRUEFUNG_v30.21de/ERGEBNIS.txt
+PRUEFUNG_v30.21de/pandas302.log
+PRUEFUNG_v30.21de/pie_tests312.log
+PRUEFUNG_v30.21de/regression312.log
+PRUEFUNG_v30.21de/tests312.log
 VERSION.txt
 legacy_app.py
 modules/chart_pattern_ui.py
@@ -13,6 +13,7 @@ modules/early_reversal.py
 modules/early_reversal_ui.py
 modules/live_monitor.py
 modules/pattern_relevance.py
+modules/pie_csv_import.py
 modules/pie_planner.py
 modules/pie_planner_ui.py
 modules/pie_research.py
@@ -23,6 +24,7 @@ tests/test_early_reversal_da.py
 tests/test_focus_zones_cw.py
 tests/test_pattern_details_co.py
 tests/test_pattern_relevance_db.py
+tests/test_pie_csv_import_de.py
 tests/test_pie_planner_dc.py
 tests/test_pie_valuation_dd.py
 tests/test_radar_patterns_cn.py

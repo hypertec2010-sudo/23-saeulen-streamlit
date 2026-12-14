@@ -1,0 +1,182 @@
+CHSM v30.21de · Sammelpatch ab v30.21cz (auch auf da/db/dc/dd) · 14.12.2026
+
+1. App beenden und bisherigen Projektordner sichern.
+2. ZIP-Inhalt in den Projektordner entpacken; gleichnamige Dateien ersetzen,
+   neue Module/Tests übernehmen. Keine Datenbanken oder Nutzerdaten enthalten.
+3. App neu starten. Versionsanzeige v30.21de. Keine neue Paketinstallation
+   für dieses Update. Das Kalenderpaket aus cz bleibt für weitere Börsen nötig.
+
+Enthalten: Frühampel (da), zeitnahe Chartmuster-Auswahl (db), experimentelle
+Pie-Planung (dc) Bestandserfassung per Bruchstückzahl (dd) und Pie-CSV-Import (de).
+Updates nicht einzeln nacheinander installieren, wenn mindestens cz vorhanden.
+
+Öffnen: Live-Screener mit vorhandenem Watchlist-Scan, Bereich
+Pie-Planung · experimenteller Papierplan, Schalter Pie-Planung öffnen.
+Standardmäßig aus; dann keine Speicher- oder FX-Abfragen für die Pie-Funktion.
+
+Neu in de: Trading-212-Pie-CSV als vollständiger Bestandsabgleich
+1. Pie-Planung öffnen, richtigen Pie-Namen wählen, vorhandenen Pie laden.
+2. Bereich Pie-Bestand aus Trading-212-CSV übernehmen öffnen, CSV hochladen.
+3. CSV-Symbol und Analyse-Ticker je Aktie einmal prüfen. Exakte Kürzel werden
+   nur vorgeschlagen, bekannte Zuordnungen dieses Pies wieder vorbefüllt.
+   Unbekannte Symbole bleiben leer. Keine automatische ADR-, Börsenplatz-,
+   Namens- oder Suffixzuordnung. Beispiel: TKE/CSU/SAP im vorgelegten Export
+   brauchen eine überprüfte konkrete Notierung; der Export liefert keine ISIN
+   oder Handelsplatzkennung, die diese Zuordnung beweisen könnte.
+4. Bestandsdatum wählen; es ist im CSV-Inhalt nicht vorhanden. Risikogruppen
+   aus bisherigen Beständen oder Scan werden übernommen; fehlende Gruppen
+   in der Import- oder anschließend in der Bestandstabelle ergänzen.
+5. Vollständigen Pie-Bestand aus CSV übernehmen anklicken. Noch eine Vorschau
+   im Arbeitsspeicher, keine dauerhafte Speicherung. Bisherige Aktien, die
+   nach Zuordnung fehlen, werden vor dem Ersetzen ausdrücklich aufgelistet.
+6. Bestand prüfen, Cash separat abgleichen, dann Bestand und Regeln speichern
+   oder bei gültiger Bewertung Pie und diesen Prüfstand speichern.
+7. Nach dem nächsten tatsächlichen Rebalancing den vollständigen Pie erneut
+   exportieren und diese Schritte wiederholen. Die gespeicherten Zuordnungen
+   werden vorgeschlagen. Neue Stückzahlen ERSETZEN die alten; wiederholte
+   Übernahme desselben Exports addiert keine Aktien.
+
+Der Import erwartet Slice, Name und Owned quantity. Wertespalten und Total
+werden nicht zur Bewertung oder zur Cash-Buchung verwendet: Währung und
+verfügbares Cash sind aus diesem Dateiformat nicht zuverlässig ableitbar.
+Total ist keine Aktie. Negative/fehlende/ungültige Stückzahlen, doppelte
+CSV-Symbole, unvollständige Zuordnung und doppelte Ziel-Ticker sperren die
+Übernahme der ganzen Datei. Keine Buchung in Screener-Positionen oder Journal,
+keine Brokerorder und keine Provider-Abfrage durch den Import.
+Nur einen vollständigen aktuellen Pie-Snapshot importieren, keinen Teilkorb
+oder Transaktionsbericht. Kein direkter Trading-212-Zugriff eingerichtet.
+Das Update-Paket enthält keine echte Nutzer-CSV und keine Brokerbestände.
+
+Stückzahlen statt täglicher manueller Euro-Positionswerte
+- Pie-Namen wählen. Für einen schon gespeicherten Pie ausdrücklich laden.
+- Alle zum Pie gehörenden Aktien markieren, auch rote Titel. Fehlende Ticker
+  können im Editor ergänzt werden. Risikogruppe / Sektor zuordnen.
+- Tatsächliche Stückzahl inklusive Bruchstücken eingeben. Keine Rundung auf
+  ganze Aktien. Anzeige mit bis zu zwölf Nachkommastellen; gespeichert wird
+  der eingegebene numerische Wert, ohne zusätzliche Stückzahlrundung.
+- Bestandsdatum = letzter Abgleich der Stückzahlen mit dem Broker.
+  Nach realen Käufen, Verkäufen, Splits oder Wiederanlagen aktualisieren.
+  Kursbewegungen allein erfordern keine neue Eingabe. Kein Brokerabgleich
+  oder automatische Erkennung und Buchung solcher Bestandsänderungen.
+- Freie Liquidität in der gewählten Basiswährung erfassen. Vorgabe EUR;
+  optional USD/GBP/CHF. Bei Wechsel der Basiswährung wird das Cash-Eingabefeld
+  auf null gesetzt, damit der alte Betrag keine falsche neue Währung erhält.
+- Bestand und Regeln speichern funktioniert auch bei fehlenden Kursen.
+- Pie und diesen Prüfstand speichern speichert zusätzlich die bewerteten
+  Papiergewichte mit Kurs-/FX-Belegen. Keine tatsächliche Orderbuchung.
+  Vorschläge verändern die gespeicherten Stückzahlen nie automatisch.
+
+Bewertung:
+Stückzahl x nativer abgeschlossener Tageskurs x Einheitenfaktor x Wechselkurs.
+Keine zusätzlichen Yahoo-Anfragen aus der Pie-Bewertung. Die Werte werden beim
+Öffnen/Neuberechnen aus dem vorhandenen Scan ermittelt. Es gibt keinen
+Hintergrundticker und keine Live-Verbindung zu Trading 212.
+
+Nach dem Update den normalen Watchlist-Scan einmal erneuern, falls für einen
+Bestand noch kein nativer Kursbeleg gespeichert ist. Alte Scanpakete enthalten
+keine verlässliche Information über native Einheiten; eine angezeigte
+Währungsbezeichnung allein reicht deshalb nicht. Die Tabelle zeigt Gründe.
+Nur ein vorhandener frischer abgeschlossener Tageskurs mit passendem Datum
+und Abrufzeitpunkt wird verwendet. Veraltete, doppelte, zukünftige und vor
+Handelsschluss plus 30 Minuten abgerufene Schlussstände sind gesperrt.
+Dies prüft Zeitbelege, garantiert aber keine Fehlerfreiheit des Datenanbieters.
+
+Kurseinheit stammt aus dem nativen Providerfeld, ohne Börsen-Suffix-Raten:
+GBp/GBX = Pence, daher Faktor 0,01 nach GBP; GBP selbst bleibt unverändert.
+Unklare Einheiten werden gesperrt. Keine automatische Änderung der Notierung.
+Für Fremdwährungen nutzt die Pie-Funktion den bestehenden ECB-Resolver:
+eine gemeinsame Referenztabelle, zwölf Stunden Cache, keine Yahoo-FX-Anfragen.
+Ein datierter gespeicherter Ersatzstand bleibt bis maximal sieben Kalendertage
+verwendbar und ist ausdrücklich als solcher markiert. Nicht unterstützte,
+fehlende, zukünftige oder zu alte FX-Stände sperren die Bewertung.
+Kursdatum, Kurs-Abruf, FX-Datum und Quelle stehen je Position in der Tabelle.
+Es sind Schätzwerte auf Tages-/Referenzkursbasis, keine handelbaren Livekurse.
+
+Fehlt für mindestens einen positiven Bestand ein verlässlicher Kurs oder
+Wechselkurs, bleiben Gesamtwert und Pie-Gewichtung gesperrt. Es wird keine
+unvollständige Summe erstellt und der fehlende Wert nicht als null behandelt.
+Explizit null Stück ist dagegen ein leerer Bestand. Für eine Aufnahmeprüfung
+braucht auch dieser Kandidat die normalen frischen Signaldaten.
+
+Migration bereits gespeicherter Pies:
+Die bisherigen manuellen Istwerte bleiben im Speicher erhalten, bis ein neuer
+Bestand ausdrücklich gespeichert wird. Die Stückzahl dazu erscheint leer.
+Tatsächliche Stückzahlen beim Broker ablesen und eintragen. Keine automatische
+Ableitung aus alten Euro-Werten und heutigen Kursen. Bestehende Signalhistorien
+und Papierprüfstände bleiben nutzerbezogen erhalten. Renditevergleiche mischen
+keine Prüfstände unterschiedlicher Basiswährungen. Keine Migration beim
+bloßen Öffnen oder ohne ausdrückliches Speichern.
+
+Wichtig zu Gewichten/Cash:
+Ist %, Regelziel % und Vorschlag % beziehen sich auf das gesamte erfasste
+Strategiekapital: Aktien plus Liquidität inklusive geplanter Einzahlung.
+Pie intern % verteilt nur den vorgesehenen Aktienanteil auf genau 100,00 %.
+Die internen Prozente ersetzen die Reserve nicht. Gewünschte Liquidität
+separat vorhalten; interne Zielgewichte allein steuern keine Cash-Reserve.
+Es gibt keine direkte Trading-212-Verbindung und keinen automatischen Import
+von aktuellen Brokerpositionen. Die bestehenden Screener-Positionen, der
+Brokerimport, Ein-/Ausstiege und Journalbuchungen werden nicht verändert.
+CSV ist eine Prüfnotiz, keine ausführbare Orderdatei.
+
+Portfolio-Signale:
+- Aufstockung prüfen: Kurs über steigender MA50, Hauptampel grün, keine als
+  weit gelaufen markierte frühe Erholung und keine bekannte Earnings-Sperre.
+  Zusätzlich benötigt die Umsetzung eine passende gemeinsame Risikobasis
+  mit aktuellem Tagesdatum, belastbarer Stop-/Zielqualität und Mindest-CRV.
+- Reduktion prüfen: neues 20-Tage-Schlusstief mit 0,1-ATR-Toleranz, frisches
+  bestätigtes bärisches Muster (Swing-Handelsnähe) oder Kurs unter fallender
+  MA50 bei mindestens 5 Prozent Rückgang über 20 Tageskerzen.
+- Beibehalten: fehlende bestätigte Portfolioänderung. Rot allein bedeutet
+  keine Reduktion; die grüne Frühampel allein keine Übergewichtung.
+- Daten fehlen: Ticker, Paket, Tagesdatum oder Kursdaten nicht eindeutig/frisch.
+  Keine signalbedingten Käufe. Manuell gewählte Risikogrenzen können unabhängig
+  davon Reduktionsbedarf aus den bewerteten Beständen anzeigen.
+
+Standardregeln für einen Papier-Test, ausdrücklich nicht optimiert:
+90 Prozent maximale Aktienquote, 10 Prozent je Aktie, 30 Prozent je selbst
+zugeordneter Risikogruppe. Referenzgewicht = maximale Aktienquote / Anzahl
+Pie-Aktien. Bestätigte positive Signale streben 1,25x, bestätigte schwache
+Signale 0,5x Referenzgewicht an. Hold/Unknown erhöhen nicht automatisch auf
+Gleichgewicht. Regelziele werden gedeckelt; frei werdendes Budget wird NICHT
+auf die letzten grünen Titel umverteilt. Rest bleibt als Liquidität.
+
+Zwei unterschiedliche Tagesstände erforderlich (optional drei), maximal
+14 Kalendertage auseinander; andere Zwischenzustände unterbrechen die Folge.
+Empfohlener organisatorischer Prüfrhythmus zum Testen: fester wöchentlicher
+Termin. Es ist keine automatische Zeitplanung eingerichtet.
+Mindeständerung 1 Prozentpunkt, maximal 2 Prozentpunkte pro Aktie und maximal
+10 Prozent gesamtes Kauf-/Verkaufsvolumen je Prüfung. Verkäufe/Reduktionen
+werden vor Käufen berücksichtigt; bei knappen Grenzen zuerst die größten
+Änderungen, bei Gleichstand nach Ticker. Das ist eine deterministische
+Startregel, keine Handelskostenoptimierung. Alle Werte sind anpassbar.
+
+Regelziel ist die begrenzte längerfristige Verteilung; Vorschlag berücksichtigt
+Schritt- und Gesamtvolumengrenze, Mindeständerung und finanzierbare Käufe.
+Bestehende Risikoüberschreitungen können daher zunächst fortbestehen; sie
+werden ausdrücklich gewarnt. Keine neuen Käufe über Einzel-/Gruppen-/Cash-
+grenzen. Persönliche Ausstiegsregeln und dringende Strukturbrüche unabhängig
+von dem langsamen Pie-Prüfrhythmus beurteilen.
+Kosten und Steuern sind in den vorgeschlagenen Beträgen NICHT abgezogen.
+Risikogruppen werden selbst zugeordnet; dies ist keine vollständige Analyse
+von Korrelationen, Volatilität oder aller übrigen Depotbestände.
+
+Optionaler Renditevergleich:
+- Tatsächlich gespeicherte Papier-Prüfstände, mindestens zwei Datumsstände.
+- Eigene CSV: Datum,Ticker,TR_Index. Total-Return-Indizes müssen Dividenden,
+  Kapitalmaßnahmen und Währungseffekt in derselben Basiswährung abbilden.
+- Ein vollständiger fester Aktienkorb auf allen gemeinsamen Datumspunkten.
+  Keine rückwirkende Auswahl heutiger Gewinner, keine fehlenden Indexwerte. Datum im Format YYYY-MM-DD.
+- Vergleich: Halten, wöchentliche Gleichgewichtung, gespeicherte Pie-Vorschläge.
+  Gleiche Anfangsaktienquote und gleicher Startwert 100. Cash verdient null.
+- Signalumsetzung frühestens am nächsten gelieferten Schlussstand, nicht
+  rückwirkend am Signal-Schluss. Kosten je gehandeltem Kauf-/Verkaufsvolumen.
+- Modell vor Steuern; keine Ein-/Auszahlungen oder tatsächlichen Brokerpreise
+  simuliert. Heutige Ampeln werden nicht als historische Signale verwendet.
+
+Es wurde noch KEIN Renditevorteil dieser Regel gegenüber Halten oder einfacher
+Gleichgewichtung nachgewiesen. Vor realer Nutzung zunächst Papiervergleich.
+Die Tests prüfen Implementierung und Grenzen, nicht profitable Handelsregeln.
+
+Trading-212-Dokumentation zu Zielgewichten/Rebalancing:
+https://helpcentre.trading212.com/hc/en-us/articles/30673480292637-Editing-a-Pie-Adding-Removing-slices
+https://helpcentre.trading212.com/hc/en-us/articles/360009598498-Pie-Rebalancing-Score

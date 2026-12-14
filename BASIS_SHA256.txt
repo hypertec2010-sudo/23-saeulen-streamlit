@@ -7,6 +7,7 @@ NEU  modules/early_reversal.py
 NEU  modules/early_reversal_ui.py
 396fb705fd4564a93eb42c9a913dc7feb8fb4fc52abc548553777b6c3d5a90cf  modules/live_monitor.py
 NEU  modules/pattern_relevance.py
+NEU  modules/pie_csv_import.py
 NEU  modules/pie_planner.py
 NEU  modules/pie_planner_ui.py
 NEU  modules/pie_research.py
@@ -17,6 +18,7 @@ NEU  tests/test_early_reversal_da.py
 763704fcaf16ed507b3411c28aef7997b8ecd836fb2937d77f1beb271f013558  tests/test_focus_zones_cw.py
 36f910fa18b1ca0dd862dfac79c341fa9e97f0801d815cc1e83ec2213ac8fdb5  tests/test_pattern_details_co.py
 NEU  tests/test_pattern_relevance_db.py
+NEU  tests/test_pie_csv_import_de.py
 NEU  tests/test_pie_planner_dc.py
 NEU  tests/test_pie_valuation_dd.py
 0640a1a8e58587c8992d71eb0687b108df23670692ec17bfd8c5815d0ba2bca7  tests/test_radar_patterns_cn.py

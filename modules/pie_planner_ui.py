@@ -129,6 +129,7 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
         prior_reviews=[dict(r,currency=r.get('currency',config.get('currency','EUR'))) for r in state.get('reviews',[])]
         from modules.pie_units import render as render_units
         valuation_frame=render_units(st,clean,frame,state,saved_config,key=key)
+        st.caption('Bestand und Regeln speichern sichert die Eingaben. Für die neuen Signalbestätigungen unten Pie und diesen Prüfstand speichern verwenden.')
         if st.button('Bestand und Regeln speichern',key=key+'_save_shares',disabled=not owner):
             try:
                 st.session_state[key]=directory.save_book(storage,name,dict(owner=owner,config=saved_config,revision=revision,
@@ -157,20 +158,24 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
         try:
             proposal=engine.plan(marked['holdings'],valuation_frame,cash=cash,new_cash=new_cash,rules=rules,history=state.get('history'),currency=currency)
         except (ValueError,TypeError) as exc:st.info(str(exc));return
-        st.caption('Papier-Vorschlag: kein Verkaufsauftrag. Rot allein wird nicht reduziert, frühe Drehung allein nicht aufgestockt. Zusätzliche Käufe brauchen bestätigten Trend, grüne Hauptampel und belastbares CRV. Freies Risikobudget bleibt als Cash stehen.')
+        st.caption('Experimenteller Papierplan nach Entwicklungsregeln v30.21dj. Einstiegsampeln steuern diese Gewichtung nicht. Stabilisierung bleibt ohne signalbedingte Reduktion; neue Strukturbrüche und weitere Verschlechterung werden getrennt geprüft. Frühe Erholung braucht mehrere belegte Hinweise, aktuellen Zielspielraum und relative Führung für eine begrenzte Wiederaufstockung.')
         table=pd.DataFrame(proposal['rows'])
-        table=table.round({'Ist %':2,'Regelziel %':2,'Vorschlag %':2,'Änderung pp':2,'Betrag Basiswährung':2,'Pie intern %':2})
-        table['Signal']=table['Signal'].map({'increase':'Aufstockung prüfen','reduce':'Reduktion prüfen','hold':'Beibehalten','unknown':'Daten fehlen'})
+        table=table.round({'Ist %':2,'Regelziel %':2,'Vorschlag %':2,'Änderung pp':2,'Betrag Basiswährung':2,'Pie intern %':2,'Pie-Rang %':1,'Kursentwicklung 5T %':2,'Kursentwicklung 20T %':2})
+        table=table.drop(columns=['Signal'])
         st.caption('Ist, Regelziel und Vorschlag beziehen sich auf Aktien plus Liquiditätsreserve. Pie intern % verteilt nur den vorgesehenen Aktienanteil auf 100 %. Die gewünschte Reserve separat vorhalten; interne Zielgewichte allein steuern sie nicht.')
-        st.dataframe(table,hide_index=True,use_container_width=True)
+        st.dataframe(table,hide_index=True,use_container_width=True,column_order=['Ticker','Entwicklung','Ist %','Vorschlag %','Änderung pp','Bestätigung','Nächster Schritt','Änderungsgrund','Pie-Rang %','Begründung'])
+        st.caption('Pie-Rang: 100 = stärkster Vergleichswert, 0 = schwächster; keine Gewinnwahrscheinlichkeit. Verglichen werden lokale Kursänderungen im gleichen Datumsfenster, ohne Dividenden/FX. Rang allein erzeugt keine Käufe. Risikogrenzen können unabhängig vom Entwicklungszustand eine Reduktion begründen.')
+        if st.toggle('Ausführliche Prüftabelle anzeigen',value=False,key=key+'_full_table_dj'):
+            st.dataframe(table,hide_index=True,use_container_width=True)
         st.write(f"Cash im nächsten Vorschlag: {proposal['cash_next_pct']:.1f} % · gewünschtes Regelziel: {proposal['cash_target_pct']:.1f} % · geändertes Aktienvolumen: {proposal['turnover_pct']:.1f} %")
         for warning in proposal['warnings']:st.warning(warning)
         st.caption('Regelziel ist die begrenzte längerfristige Verteilung; Vorschlag berücksichtigt Schrittgröße, Mindeständerung und verfügbares Cash. Bestehende Limitverletzungen können deshalb zunächst bestehen bleiben. Positive Beträge bedeuten Aufstockung, negative eine Reduktion im Papierplan. Kosten und Steuern sind noch nicht abgezogen.')
         st.download_button('Pie-Vorschlag als CSV',table.to_csv(index=False).encode('utf-8-sig'),file_name='CHSM_Pie_Papierplan.csv',mime='text/csv',key=key+'_csv')
         if st.button('Pie und diesen Prüfstand speichern',key=key+'_save',disabled=not owner):
             stamp=pd.Timestamp.now(tz='UTC').isoformat()
-            signature=sha256(json.dumps([currency,sorted((t,s.get('basis_date')) for t,s in proposal['signals'].items())]).encode()).hexdigest()[:24]
-            review=dict(key=signature,generated_at=stamp,currency=currency,weights={r['Ticker']:r['Vorschlag %'] for r in proposal['rows']},
+            signature=sha256(json.dumps([engine.SIGNAL_POLICY,currency,sorted((t,s.get('basis_date')) for t,s in proposal['signals'].items())]).encode()).hexdigest()[:24]
+            development={t:{k:s.get(k) for k in ['basis_date','regime','state','rank','peer_window','ret5','ret20','hint_families']} for t,s in proposal['signals'].items()}
+            review=dict(key=signature,generated_at=stamp,currency=currency,signal_policy=engine.SIGNAL_POLICY,development=development,weights={r['Ticker']:r['Vorschlag %'] for r in proposal['rows']},
                         valuation=dict(rows=marked['rows'],total=marked['total'],quantity_date=quantity_date.isoformat(),
                                        fx_snapshot_id=(fx or {}).get('snapshot_id','')))
             payload=dict(owner=owner,config=saved_config,revision=revision,history=proposal['history'],reviews=prior_reviews+[review])
@@ -179,14 +184,14 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
                 _saved_feedback(st,storage,name,st.session_state[key],catalog_key)
             except (ValueError,RuntimeError) as exc:st.error(str(exc))
         with st.expander('Renditevergleich mit eigenen historischen Daten',expanded=False):
-            st.caption('Heutige Ampeln sind kein Backtest. Hier lassen sich tatsächliche gespeicherte Papier-Prüfstände mit Halten und wöchentlicher Gleichgewichtung vergleichen. Gleicher fester Aktienkorb und gleiche Anfangsaktienquote; keine Auswahl heutiger Gewinner rückwirkend.')
+            st.caption('Heutige Zustände sind kein Backtest. Hier werden nur Prüfstände der aktuellen Entwicklungsregeln verglichen; alte Regelversionen bleiben gespeichert, werden aber nicht vermischt. Hier lassen sich tatsächliche gespeicherte Papier-Prüfstände mit Halten und wöchentlicher Gleichgewichtung vergleichen. Gleicher fester Aktienkorb und gleiche Anfangsaktienquote; keine Auswahl heutiger Gewinner rückwirkend.')
             st.download_button('Vorlage für Vergleichsdaten','Datum,Ticker,TR_Index\n',file_name='CHSM_Pie_Vergleich_Vorlage.csv',mime='text/csv',key=key+'_template')
             upload=st.file_uploader('CSV mit Total-Return-Indizes inklusive Währungseffekt in '+currency,type=['csv'],key=key+'_prices')
             costs=st.number_input('Modellkosten in Basispunkten je gekauftem/verkauftem Volumen',min_value=0.,max_value=1000.,value=10.,key=key+'_costs')
             if upload is not None:
                 try:
                     from modules.pie_research import compare
-                    result=compare(pd.read_csv(upload),[r for r in prior_reviews if r['currency']==currency],equity=rules['max_equity'],cost_bps=costs)
+                    result=compare(pd.read_csv(upload),[r for r in prior_reviews if r['currency']==currency and r.get('signal_policy')==engine.SIGNAL_POLICY],equity=rules['max_equity'],cost_bps=costs)
                     st.caption(result['assumptions'])
                     st.dataframe(pd.DataFrame([{'Strategie':k,'Rendite %':v['return_pct'],'Max. Rückgang %':v['max_drawdown_pct'],'Kosten Indexpunkte':v['cost_index_points']} for k,v in result['strategies'].items()]),hide_index=True,use_container_width=True)
                     paths=pd.DataFrame({k:v['path'] for k,v in result['strategies'].items()},index=pd.to_datetime(result['dates']))

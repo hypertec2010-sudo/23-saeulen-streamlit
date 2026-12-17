@@ -24,7 +24,7 @@ def scan(ticker='HALO',state='increase',lamp='🟢',crv=2.):
 
 
 def history(symbols,state='increase',date='2026-12-11'):
-    return {s:{date:dict(state=state,reason='test')} for s in symbols}
+    return {s:{date:dict(state=state,reason='test',signal_policy=pp.SIGNAL_POLICY,regime='strong' if state=='increase' else 'broken' if state=='reduce' else 'neutral')} for s in symbols}
 
 
 def holdings(symbols=('HALO','OTHER'),values=(400.,400.),groups=('Tech','Health')):
@@ -34,14 +34,14 @@ def holdings(symbols=('HALO','OTHER'),values=(400.,400.),groups=('Tech','Health'
 def loose(**overrides):return dict(max_stock=100.,max_group=100.,max_equity=90.,turnover=200.,**overrides)
 
 
-def test_red_entry_gate_or_green_early_lamp_is_not_a_sell_or_overweight_signal():
+def test_red_entry_lamp_does_not_override_strong_price_development_or_skip_confirmation():
     s=pp.signal(scan(state='hold'),now=NOW)
-    assert s['state']=='hold'
+    assert s['state']=='increase' and s['regime']=='strong'
     p=pp.plan(holdings(),pd.DataFrame([scan(state='hold'),scan('OTHER',state='hold')]),cash=200,rules=loose(),now=NOW)
     assert all(r['Änderung pp']==0 for r in p['rows'])
 
 
-def test_only_confirmed_trend_green_with_risk_basis_can_increase():
+def test_confirmed_price_trend_with_risk_basis_can_increase():
     frame=pd.DataFrame([scan(),scan('OTHER')]);before=frame.copy(deep=True)
     p=pp.plan(holdings(),frame,cash=200,history=history(['HALO','OTHER']),rules=loose(),now=NOW)
     assert all(r['Änderung pp']==2 for r in p['rows'])
@@ -192,7 +192,12 @@ def test_unsupported_or_mismatched_entry_evidence_does_not_increase_weights(bad)
     elif bad=='missing_basis':row.pop('__risk_basis')
     elif bad=='version':row['__risk_basis']['version']='old'
     elif bad=='earnings':row['__diag_setup_earnings_block']=True
-    elif bad=='extended':row['__early_reversal']['state']='extended'
+    elif bad=='extended':
+        from modules.early_reversal import POLICY
+        price=row['__chart_patterns']['chart'][-1]['close']
+        row['__early_reversal']=dict(policy=POLICY,available=True,state='extended',basis_date=DATE,market='US',
+            families=['Kurs','Momentum'],evidence=[dict(family=f,date=DATE) for f in ['Kurs','Momentum']],
+            invalidation=price-5,metrics={'price':price})
     else:row['__chart_patterns']['chart'][-1]['date']='2026-12-11'
     h=holdings(('HALO',),(400.,),('Tech',))
     p=pp.plan(h,pd.DataFrame([row]),cash=600,history=history(['HALO']),rules=loose(),now=NOW)
@@ -274,11 +279,11 @@ def test_backend_read_failure_never_overwrites_a_pie_book():
     with pytest.raises(RuntimeError):pp.save(Storage(),'Pie',{'owner':'owner','history':{},'reviews':[]})
 
 
-def test_old_weak_trend_is_a_portfolio_reason_without_requiring_new_daily_lows():
+def test_old_losses_with_positive_short_return_do_not_force_reduction():
     r=scan(state='hold');c=np.r_[np.linspace(140,90,88),91.,92.]
     for i,value in enumerate(c):r['__chart_patterns']['chart'][i]['close']=float(value)
     s=pp.signal(r,now=NOW)
-    assert s['state']=='reduce' and 'fallender MA50' in s['reason']
+    assert s['state']=='hold' and s['regime']=='weak' and 'kein bestätigter neuer Abwärtsimpuls' in s['reason']
 
 
 def test_nonfinite_total_or_invalid_comparison_costs_are_rejected():

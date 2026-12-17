@@ -13,6 +13,7 @@ import pandas as pd
 from modules.trade_watch import number
 from modules.chart_markets import market_for,completed_day
 from modules.pattern_relevance import assess
+from modules.pie_regime import SIGNAL_POLICY, classify, peers, LABELS
 
 POLICY='pie_plan_v30.21dc'
 DEFAULTS=dict(max_equity=90.,max_stock=10.,max_group=30.,step=2.,minimum=1.,confirmations=2,min_crv=1.5,turnover=10.)
@@ -32,43 +33,7 @@ def settings(values=None):
 
 
 def signal(row,*,now=None):
-    row=row or {};ticker=str(row.get('Ticker') or '').strip().upper()
-    out=dict(ticker=ticker,basis_date='',state='unknown',reason='Vollständiger frischer Chartbeleg fehlt.',fresh=False)
-    p=row.get('__chart_patterns')
-    from modules.chart_patterns import POLICY as CHART_POLICY
-    if not isinstance(p,dict) or p.get('policy')!=CHART_POLICY or not p.get('available') or p.get('ticker')!=ticker or p.get('stale'):return out
-    date=str(p.get('basis_date') or '')
-    try:
-        expected=completed_day(pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz='UTC'),market_for(ticker)).isoformat()
-        if date!=expected:return {**out,'basis_date':date,'reason':'Tagesstand nicht aktuell.'}
-    except (ValueError,TypeError):return out
-    bars=p.get('chart') or []
-    if len(bars)<60 or str(bars[-1].get('date'))!=date:return out
-    dates=[str(b.get('date') or '') for b in bars]
-    if dates!=sorted(set(dates)):return out
-    closes=[number(c.get('close')) for c in bars]
-    if any(v is None or v<=0 for v in closes):return out
-    close=closes[-1];ma50=sum(closes[-50:])/50;old50=sum(closes[-55:-5])/50
-    prior_low=min(closes[-21:-1]);tol=.1*(number(p.get('atr')) or close*.01)
-    price_break=close<prior_low-tol and close<closes[-2]
-    bearish=any(v.get('direction')==-1 and v.get('phase')=='confirmed' and assess(p,v,'Swing')['eligible'] for v in p.get('patterns',[]))
-    out.update(basis_date=date,fresh=True,price=close,ma50=ma50)
-    weak_trend=close<ma50 and ma50<old50 and close/closes[-21]-1<=-.05
-    if price_break or bearish or weak_trend:
-        reason='Neues 20-Tage-Schlusstief.' if price_break else 'Frisches bestätigtes bärisches Muster.' if bearish else 'Unter fallender MA50 und mindestens 5 Prozent Verlust über 20 Tageskerzen.'
-        return {**out,'state':'reduce','reason':reason}
-    from modules.risk_calculator import risk_basis_from_row
-    from modules.data_freshness import bar_date
-    risk=risk_basis_from_row(row) or {}
-    crv=number(risk.get('crv')) if isinstance(risk,dict) else None
-    risk_date=bar_date(risk.get('data_date'))
-    eligible=bool(risk.get('crv_eligible') and risk_date is not None and risk_date.isoformat()==date)
-    early=row.get('__early_reversal') or {}
-    stretched=bool(isinstance(early,dict) and early.get('basis_date')==date and early.get('state')=='extended')
-    if close>ma50 and ma50>old50 and str(row.get('Ampel') or '').startswith('🟢') and not stretched and not row.get('__diag_setup_earnings_block',row.get('__setup_earnings_block',False)):
-        return {**out,'state':'increase','reason':'Kurs über steigender MA50 und Hauptampel grün; Zielspielraum separat geprüft.',
-                'crv':crv,'crv_eligible':eligible}
-    return {**out,'state':'hold','reason':'Kein bestätigter Portfoliowechsel. Rote Einstiegsampel oder frühe Drehung allein verändern das Gewicht nicht.'}
+    return classify(row,now=now)
 
 
 def observations(history,current,*,now=None):
@@ -78,17 +43,18 @@ def observations(history,current,*,now=None):
     for ticker,s in current.items():
         if not s.get('fresh') or not s.get('basis_date'):continue
         entries=out.setdefault(ticker,{})
-        entries[s['basis_date']]=dict(state=s['state'],reason=s['reason'])
+        entries[s['basis_date']]=dict(state=s['state'],reason=s['reason'],regime=s.get('regime'),signal_policy=SIGNAL_POLICY)
         out[ticker]={d:v for d,v in sorted(entries.items()) if 0<=(today-pd.Timestamp(d).date()).days<=30}
     return out
 
 
-def persistence(history,ticker,current_date,state,required):
+def persistence(history,ticker,current_date,state,required,regime=None):
     if state not in ('increase','reduce'):return 0
     rows=sorted((d,s) for d,s in (history.get(ticker) or {}).items() if d<=current_date)
     count=0
     for d,s in reversed(rows):
-        if (pd.Timestamp(current_date)-pd.Timestamp(d)).days>14 or s.get('state')!=state:break
+        if ((pd.Timestamp(current_date)-pd.Timestamp(d)).days>14 or s.get('state')!=state
+                or s.get('signal_policy')!=SIGNAL_POLICY or (regime is not None and s.get('regime')!=regime)):break
         count+=1
         if count>=required:break
     return count
@@ -115,20 +81,31 @@ def plan(holdings,scan,*,cash=0.,new_cash=0.,rules=None,history=None,now=None,cu
         key=str(row.get('Ticker') or '').strip().upper()
         if key in indexed:indexed[key]=None
         else:indexed[key]=row
-    signals={r['Ticker']:signal(indexed.get(r['Ticker']) or {'Ticker':r['Ticker']},now=now) for r in clean}
+    signals=peers({r['Ticker']:signal(indexed.get(r['Ticker']) or {'Ticker':r['Ticker']},now=now) for r in clean})
     hist=observations(history,signals,now=now);base=cfg['max_equity']/len(clean)
     for row in clean:
         s=signals[row['Ticker']];cur=row['Istwert']/total*100
-        count=persistence(hist,row['Ticker'],s['basis_date'],s['state'],cfg['confirmations'])
+        count=persistence(hist,row['Ticker'],s['basis_date'],s['state'],cfg['confirmations'],s.get('regime'))
         mature=count>=cfg['confirmations'];reason=s['reason'];target=cur
-        if s['state']=='reduce' and mature:target=base*.5;reason+=' In mehreren Tagesständen bestätigt.'
+        if s['state']=='reduce' and mature:
+            target=min(cur,base*.5);reason+=' In mehreren Tagesständen unter der neuen Regel bestätigt.'
         elif s['state']=='increase' and mature:
             if s.get('crv') is not None and s['crv']>=cfg['min_crv'] and s.get('crv_eligible'):
-                target=base*1.25
-            else:reason='Keine Aufstockung: belastbarer aktueller Zielspielraum fehlt oder CRV liegt unter der Regelgrenze.'
+                rank=s.get('rank');leader=rank is not None and rank>=100*2/3-1e-9 and s.get('peer_advantage',0)>.5
+                if s.get('regime')=='recovery':
+                    if leader:
+                        target=max(cur,base*.75)
+                        reason+=(' Bestehendes Gewicht erreicht bereits das begrenzte Erholungsziel; keine zusätzliche Wiederaufstockung.' if cur>=base*.75 else ' Relativ führend im gemeinsamen Pie-Fenster; begrenzte Wiederaufstockung bis 0,75× Referenzgewicht.')
+                    else:reason+=' Noch keine Wiederaufstockung: belastbarer relativer Führungshinweis im vollständigen Pie fehlt.'
+                elif rank is not None and rank<100/3-1e-9:
+                    reason+=' Keine zusätzliche Aufstockung im unteren Pie-Drittel; der Rang allein löst keine Reduktion aus.'
+                else:
+                    target=max(cur,base*(1.25 if leader else 1.))
+                    reason+=(' Relativ führend: bis 1,25× Referenzgewicht.' if leader else ' Bis Referenzgewicht; keine zusätzliche Rangübergewichtung.')
+            else:reason+=' Keine Aufstockung: belastbarer aktueller Zielspielraum fehlt oder CRV liegt unter der Regelgrenze.'
         elif s['state'] in ('increase','reduce'):
-            reason+=f' Bestätigung {count}/{cfg["confirmations"]}; Gewicht vorerst unverändert.'
-        row.update(current=cur,target=min(target,cfg['max_stock']),signal=s['state'],reason=reason,count=count,basis=s['basis_date'])
+            reason+=f' Bestätigung {count}/{cfg["confirmations"]}; daraus noch keine signalbedingte Änderung.'
+        row.update(current=cur,target=min(target,cfg['max_stock']),signal=s['state'],reason=reason,count=count,basis=s['basis_date'],regime=s.get('regime','unknown'),detail=s)
         if target<cur and s['state']=='increase':row['reason']+=' Bestand liegt bereits über dem Regelziel; keine weitere Aufstockung.'
         if cur>cfg['max_stock']:row['reason']+=' Einzelwertgrenze überschritten; Risikoreduktion prüfen.'
     groups={r['group_key'] for r in clean}
@@ -142,7 +119,9 @@ def plan(holdings,scan,*,cash=0.,new_cash=0.,rules=None,history=None,now=None,cu
     # Sell-side step first. A weak name already below its target is never bought.
     for r in clean:
         if r['signal']!='increase':r['target']=min(r['target'],r['current'])
-        delta=r['target']-r['current'];delta=max(-cfg['step'],min(cfg['step'],delta))
+        delta=r['target']-r['current']
+        buy_step=cfg['step']*.5 if r['regime']=='recovery' else cfg['step']
+        delta=max(-cfg['step'],min(buy_step,delta))
         if abs(delta)<cfg['minimum']-1e-9:delta=0.
         r['next']=r['current']+min(0.,delta)
         r['buy']=max(0.,delta)
@@ -170,9 +149,23 @@ def plan(holdings,scan,*,cash=0.,new_cash=0.,rules=None,history=None,now=None,cu
     output=[]
     for r in clean:
         delta=r['next']-r['current']
-        output.append({'Ticker':r['Ticker'],'Gruppe':r['Gruppe'],'Ist %':r['current'],'Regelziel %':r['target'],
-            'Vorschlag %':r['next'],'Änderung pp':delta,'Betrag Basiswährung':delta/100*total,'Signal':r['signal'],
-            'Bestätigte Stände':r['count'],'Tagesbasis':r['basis'],'Begründung':r['reason']})
+        if delta< -1e-9:action='Reduktion vorgeschlagen'
+        elif delta>1e-9:action='Begrenzte Wiederaufstockung' if r['regime']=='recovery' else 'Aufstockung vorgeschlagen'
+        elif r['signal'] in {'increase','reduce'} and r['count']<cfg['confirmations']:action='Bestätigung abwarten'
+        elif r['signal']=='increase':action='Vorerst keine Aufstockung'
+        elif r['signal']=='unknown':action='Daten prüfen'
+        else:action='Gewicht beibehalten'
+        cap_reason=any(s in r['reason'] for s in ['Einzelwertgrenze','Gruppengrenze','Aktienquote'])
+        reason_kind='Risikogrenze' if delta< -1e-9 and cap_reason else 'Entwicklungssignal' if abs(delta)>1e-9 else 'Keine Änderung'
+        d=r['detail']
+        output.append({'Ticker':r['Ticker'],'Gruppe':r['Gruppe'],'Entwicklung':LABELS[r['regime']],
+            'Ist %':r['current'],'Regelziel %':r['target'],'Vorschlag %':r['next'],'Änderung pp':delta,
+            'Betrag Basiswährung':delta/100*total,'Signal':r['signal'],'Nächster Schritt':action,'Änderungsgrund':reason_kind,
+            'Bestätigte Stände':r['count'],'Bestätigung':str(r['count'])+'/'+str(cfg['confirmations']) if r['signal'] in {'increase','reduce'} else '–','Tagesbasis':r['basis'],'Begründung':r['reason'],
+            'Kursentwicklung 5T %':d.get('ret5'),'Kursentwicklung 20T %':d.get('ret20'),
+            'Pie-Rang %':d.get('rank'),'Verglichene Titel':d.get('peer_count',0),
+            'Gemeinsames Vergleichsfenster':d.get('peer_window',''),'Vergleichshinweis':d.get('peer_note','')})
+
     equity_next=sum(r['Vorschlag %'] for r in output)
     if equity_next>0:
         units=[r['Vorschlag %']/equity_next*10000 for r in output]
@@ -183,12 +176,12 @@ def plan(holdings,scan,*,cash=0.,new_cash=0.,rules=None,history=None,now=None,cu
         for i,r in enumerate(output):r['Pie intern %']=rounded[i]/100
     else:
         for r in output:r['Pie intern %']=None
-    warnings=[]
+    warnings=['Neue Pie-Regeln v30.21dj: frühere Bestätigungen werden nicht übernommen; gespeicherte Bestände und Regeln bleiben erhalten.'] if any(v.get('signal_policy')!=SIGNAL_POLICY for entries in (history or {}).values() for v in entries.values()) else []
     if any(not s['fresh'] for s in signals.values()):warnings.append('Mindestens ein Pie-Wert fehlt im frischen Scan. Unbekannte Signale erzeugen keine Käufe; Risikogrenzen können dennoch Reduktionsbedarf zeigen.')
     if any(r['next']>cfg['max_stock']+1e-8 for r in clean):warnings.append('Einzelwertgrenze im nächsten Schritt noch überschritten; Regelziel benötigt weitere Schritte oder gesonderte Risikoprüfung.')
     if any(sum(r['next'] for r in clean if r['group_key']==g)>cfg['max_group']+1e-8 for g in groups):warnings.append('Gruppengrenze im nächsten Schritt noch überschritten; keine zusätzlichen Käufe in dieser Gruppe.')
     if sum(r['next'] for r in clean)>cfg['max_equity']+1e-8:warnings.append('Aktienquote im nächsten Schritt noch über dem Limit; keine zusätzliche Aktienaufstockung.')
-    return dict(policy=POLICY,currency=currency,total=total,rows=output,signals=signals,history=hist,rules=cfg,warnings=warnings,
+    return dict(policy=POLICY,signal_policy=SIGNAL_POLICY,currency=currency,total=total,rows=output,signals=signals,history=hist,rules=cfg,warnings=warnings,
                 cash_current_pct=(cash+new_cash)/total*100,cash_target_pct=100-sum(r['target'] for r in clean),
                 cash_next_pct=100-sum(r['next'] for r in clean),turnover_pct=sum(abs(r['next']-r['current']) for r in clean))
 

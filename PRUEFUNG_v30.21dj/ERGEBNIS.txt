@@ -1,0 +1,21 @@
+1376 Tests bestanden, eine bekannte CI-Ausnahme. 106 gezielte Prüfungen,
+270 gezielte Fälle unter Pandas 3.0.2 und Regressionsskript erfolgreich.
+
+41 neue Entwicklungs-Prüfungen: verschiedene Zustände unter gleicher weißer
+Ampel und Farbunabhängigkeit, alte Verluste ohne neue Verschlechterung,
+frische Strukturbrüche vor positiven Hinweisen, belegte frühe Erholung,
+Ablehnung alter/falscher/inkonsistenter Frühpakete und doppelter Familien,
+kompletter gemeinsamer relativer Vergleich, Gleichstände und Kurseinheitenskalierung,
+fehlende Titel, unterschiedliche lokale Tagesbasen ohne spätere Kerzen im Rang,
+begrenzte Wiederaufstockung mit CRV-/Earnings-/Daten-Gates, keine Reduktion
+allein wegen eines kleineren Erholungsziels, keine Käufe schwacher Titel aus
+Rang allein, keine Übernahme alter Bestätigungen, Wiederholung einer Tageskerze,
+Zustandswechsel, weiterhin wirksame und explizite Risikogrenzen, unveränderte
+Eingangsdaten und keine Provider-Abfragen. Echte Streamlit-Übersicht, Detailtabelle
+und Speicherung des neuen Regel-/Entwicklungs-Prüfstands ebenfalls geprüft.
+Die bisherigen Pie-, Kurs-, CSV-, Speicher-, Kalender- und übrigen Projekttests
+sind im Gesamtlauf enthalten. Keine echten Provider-/Broker-/Nutzerdaten.
+
+Die bekannte Ausnahme betrifft die im Ausgangsprojekt fehlende Datei
+.github/workflows/quality.yml. Kein bestandener CI-/Deploymentnachweis und
+kein empirischer Nachweis eines Renditevorteils der Gewichtungsregeln.

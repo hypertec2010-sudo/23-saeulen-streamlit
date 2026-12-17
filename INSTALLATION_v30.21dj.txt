@@ -1,0 +1,73 @@
+CHSM v30.21dj · Sammelpatch ab v30.21cz · 15.12.2026
+Auch auf da/db/dc/dd/de/df/dg/dh/di installierbar.
+
+1. App beenden und bisherigen Projektordner inklusive Nutzerdaten sichern.
+2. ZIP-Inhalt in den Projektordner entpacken; gleichnamige Dateien ersetzen,
+   neue Module/Tests übernehmen. Keine Datenbanken oder echten Bestände enthalten.
+3. App neu starten. Versionsanzeige v30.21dj. Keine neue Paketinstallation.
+   Das Kalenderpaket aus cz bleibt für die dort ergänzten Märkte notwendig.
+
+Neu: eigenständige Entwicklungszustände für die Pie-Gewichtung
+- Alte Verluste unter fallender MA50 allein lösen keine signalbedingte
+  Reduktion mehr aus. Neue Strukturbrüche und weitere Verschlechterung werden
+  getrennt von beginnender Stabilisierung oder früher Erholung beurteilt.
+- Rote, weiße, gelbe oder grüne Einstiegsampeln steuern das Pie-Signal nicht.
+  Die ursprünglichen Screener-Ampeln und Scores werden nicht verändert.
+- Die vorhandene frühe Drehung wird nur mit frischem passenden Beleg verwendet:
+  Datum, Kurs, Markt, mehrere unabhängige Hinweisarten und Bestätigungsmarke.
+- Relativer Vergleich aller ausgewählten Pie-Titel über dasselbe Tagesfenster.
+  Das ergänzt die absolute Entwicklung; ein guter Rang allein löst keinen Kauf
+  aus. Bei fehlenden Titeln/Datumsständen wird kein Teilkorb schön gerechnet.
+- Übersicht zeigt Entwicklung, Ist/Vorschlag, Änderung, Bestätigung,
+  nächsten Schritt und Änderungsgrund. Signalstatus und tatsächlicher
+  Änderungsvorschlag werden nicht mehr mit derselben Anzeige verwechselt.
+- Ausführliche Prüftabelle anzeigen öffnet die vollständigen Regeln, Tagesdaten,
+  Vergleichsfenster und 5T-/20T-Metriken. CSV enthält ebenfalls diese Details.
+
+Nach Installation:
+1. Gespeicherten Pie laden. Bestände, Bruchstückzahlen, Tickerzuordnungen,
+   bestätigte Kurseinheiten, Cash und angepasste Risikogrenzen bleiben erhalten.
+2. Vorhandene aktuelle Scandaten prüfen; für die Pie-Entwicklungsberechnung
+   selbst werden keine zusätzlichen Yahoo-Daten abgerufen. Alte Daten werden
+   nicht als frisch umgedeutet. Ein normaler Scan an einem neuen Handelstag
+   kann weiterhin nötig sein.
+3. Neue Entwicklung und Änderungsvorschläge lesen. Bei echter fortgesetzter
+   Schwäche können weiterhin viele Reduktionssignale entstehen. Es werden
+   keine Erholungen erzeugt, nur damit mehr Titel positiv erscheinen.
+4. Pie und diesen Prüfstand speichern anklicken, um den Signalstand zu sichern.
+   Bestand und Regeln speichern sichert nur Eingaben, nicht den neuen Signalstand.
+5. Frühere Bestätigungen werden nach dem Regelwechsel NICHT übernommen.
+   Eine Tageskerze zählt einmal. Unter der neuen Regel braucht derselbe Zustand
+   wieder zwei (optional drei) unterschiedliche abgeschlossene Tagesstände.
+   Frühere Historie und Papierprüfstände bleiben gespeichert.
+
+Wichtig:
+Risikogrenzen gelten unabhängig vom Entwicklungszustand. Ein stabilisierender
+Titel kann wegen Einzelwert-/Gruppen-/Aktienquotengrenze einen Reduktionsbedarf
+zeigen. Änderungsgrund nennt dies ausdrücklich. Bestehende eigene Grenzwerte
+werden nicht auf die Vorgaben zurückgesetzt.
+
+Frühe Erholung ist kein pauschales Kaufsignal. Eine mögliche Wiederaufstockung
+ist kleiner als eine normale Trendaufstockung und braucht zusätzlich eine
+passende frische CRV-Basis, relative Führung, Cash und freie Risikogrenzen.
+Weit gelaufene Erholung wird nicht automatisch verkauft, erhält aber keine
+signalbedingte zusätzliche Aufstockung.
+
+Die neue Gewichtung ist eine eigene experimentelle Papierregel. Es wurde kein
+Renditevorteil durch Backtests oder reale Transaktionen nachgewiesen. Die Tests
+prüfen Implementierung, Datenzuordnung und Grenzen, keine Gewinnerwartung.
+Details der überprüfbaren Startschwellen: PIE_REGELN_v30.21dj.md.
+
+Enthalten bleiben die bisherigen Änderungen:
+- zusätzliche Tages-Börsenkalender, Frühampel und Handelsnähe der Chartmuster;
+- Pie-Erfassung mit Bruchstückzahl und datierter nativer Kurs-/FX-Bewertung;
+- Trading-212-Pie-CSV mit expliziter Tickerzuordnung und vollständigem Ersatz;
+- Sektorergänzung und gemeinsame Risikogruppen, gespeicherte Pies nach Namen;
+- native Währung aus derselben Yahoo-Kursantwort, ausdrückliche Bestätigung
+  für vorhandene Scans mit fehlender nativer Einheit und Kursdiagnose.
+
+Kein Brokeranschluss, keine Orderausführung und keine automatische Änderung
+von tatsächlichen Stückzahlen. CSV-Import, Gruppen-/Einheitenbestätigung und
+Papier-Vorschläge müssen ausdrücklich gespeichert werden. Cash bleibt separat.
+Pie-intern-Prozente beziehen sich nur auf den Aktienanteil; eine gewünschte
+Liquiditätsreserve wird durch interne Zielprozente allein nicht eingerichtet.

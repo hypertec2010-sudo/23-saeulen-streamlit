@@ -29167,6 +29167,17 @@ if result is not None:
     if chart_structures and show_sr_zones:
         st.caption(f"S/R-Basis: {chart_structures.get('sr_basis_label', '1 Jahr')}")
 
+    # v30.21dk: descriptive technical synthesis on closed daily data only.
+    from modules.chart_summary import render_summary as _render_chart_summary_dk
+    _render_chart_summary_dk(st, result, key=f"single_{ticker}", builders={
+        "structures": lambda f, r: build_chart_structures(f, sr_basis_df=f),
+        "wave": build_wave_structure_context_v190,
+        "candles": lambda f, r: detect_candlestick_signal(f),
+        "setup": build_setup_pattern_context_v162,
+        "ma_cross": lambda f, r: _build_ma_cross_package_v3021aq(f),
+        "pivots": lambda f, r: build_classic_daily_pivot_package(f, current_price=r["price"]),
+    })
+
     with st.expander("Technische Chartdetails", expanded=False):
         st.caption("Diese technische Einordnung wird unabhängig von der gewählten Chart-Ansicht vollständig berechnet. Kompakt/Setup/Vollanalyse steuert nur die sichtbaren Overlays im Chart.")
 

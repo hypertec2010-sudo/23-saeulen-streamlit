@@ -1,0 +1,9 @@
+...............................                                          [100%]
+=============================== warnings summary ===============================
+tests/test_chart_summary_dk.py::test_known_premature_future_or_undated_fetch_cannot_claim_secured_daily_close[2026-11-06T16:00Z]
+tests/test_chart_summary_dk.py::test_valid_closed_fetch_does_not_get_provisional_flag
+  /workspace/scratch/9183e491429f/chart_summary_work/modules/chart_summary.py:215: DeprecationWarning: The 'generic' unit for NumPy timedelta is deprecated, and will raise an error in the future. This includes implicit conversion of bare integers (e.g. `+ 1`). Please use a specific unit instead.
+    provisional=end is None or stamp>current or stamp<end+pd.Timedelta(minutes=30)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+31 passed, 2 warnings in 27.53s

@@ -1,0 +1,57 @@
+CHSM v30.21dk · Charttechnik auf einen Blick · 21.12.2026
+Patch auf die bereitgestellte vollständige Projektversion v30.21dj.
+
+Installation:
+1. App beenden und bisherigen Projektordner sichern.
+2. ZIP-Inhalt im Projektordner entpacken. legacy_app.py und VERSION.txt
+   ersetzen; modules/chart_summary.py und den neuen Test übernehmen.
+3. App neu starten. Versionsanzeige v30.21dk. Keine neuen Abhängigkeiten nötig.
+
+Öffnen: Einzelanalyse einer Aktie, unter dem Chart und unmittelbar VOR dem
+aufklappbaren Bereich Technische Chartdetails. Der neue Bereich heißt
+Charttechnik auf einen Blick und ist direkt sichtbar.
+
+Kurzfazit:
+- Trend und MA-Lage, Momentum und frühe Stabilisierung/Erholung.
+- Entstehende und bestätigte Chartmuster samt Aktualität/Handelsnähe.
+- Nächste belegte Unterstützungs- und Widerstandszonen.
+- Gegenläufige Hinweise und der nächste bedingte Beobachtungspunkt.
+- Ergänzend kompakter Kontext zu DMI, AVWAP, Squeeze, Gap, Kanal, Fibonacci,
+  Swing-Struktur, Tageskerzen und Spezialmustern, soweit berechenbar.
+
+Berücksichtigte Werte und Muster im Detail aufklappen zeigt den vollständigen
+Nachweis je technischem Bereich und alle sechs klassischen Musterprüfungen.
+Das Fazit berücksichtigt die Bausteine, ohne jeden Rohwert im Kurztext zu
+wiederholen. Fehlende Bausteine werden ausdrücklich genannt, nicht als neutrale
+oder positive Bestätigung ersetzt. Kein zusätzlicher Sammel-Score.
+
+Das Musterprofil Kurzfristig/Swing ändert nur die Aktualitäts-/Näheprüfung
+im neuen Kurzfazit. Es verändert keine bestehende Chartmustererkennung oder
+Einstiegsregel. Ältere, entfernte, bereits gelaufene oder noch unvollständig
+bestätigte Muster bleiben Hintergrund. Ein entstehendes Muster wird nie als
+vollständig bestätigt bezeichnet. Gegensätzliche aktive Hinweise bleiben sichtbar.
+
+Zeitbasis:
+Die beschreibende Zusammenfassung berechnet ihre Werte aus bis zu 260
+abgeschlossenen Tageskerzen derselben Aktie. Chart-Zoom, laufende Tageskerzen
+und manuell überschriebene Livepreise ändern diese Tagesbasis nicht. Datum,
+Schlusskurs und bekannte native Kurseinheit stehen direkt an der Zusammenfassung.
+Fehlt die native Einheit, wird keine aus dem Börsenkürzel geraten.
+
+Wichtig zu Grenzen:
+- Alte Tagesstände sind als historisch markiert. Ist anhand des gespeicherten
+  Abrufzeitpunkts ein vollständiger Tagesabschluss nicht gesichert, erscheint
+  ein Datenhinweis anstelle eines aktuellen positiven Tagesurteils.
+- Ohne Abrufzeitpunkt bleibt die Provider-Finalität ausdrücklich ungeprüft.
+  Auch zeitlich passende Metadaten garantieren keine fehlerfreien Providerkurse.
+- Bestehende Wochen-/Stundenkontexte und operative Entry-/Stop-/Ziel-/CRV-Werte
+  werden separat gekennzeichnet. Undatierte Stunden-/Wochenhinweise werden
+  nicht in ein vermeintlich einheitliches Tagesurteil eingerechnet.
+- Keine neue Kauf-/Verkaufsfreigabe, keine veränderten Ampeln, Scores, Gates,
+  Pie-Regeln, tatsächlichen Bestände oder Orders.
+- Die Zusammenfassung selbst ruft keine zusätzlichen Providerdaten ab und
+  verwendet keine externe KI-Textabfrage. Sonstige bestehende App-Abfragen
+  werden dadurch nicht neu eingerichtet oder umgangen.
+
+Enthalten sind nur die gezielt geänderten/neuen Quelldateien, Tests und
+Prüfhinweise. Keine echten Nutzerbestände, CSV-Exporte, Zugangsdaten oder Datenbanken.

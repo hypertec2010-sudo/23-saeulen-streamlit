@@ -1,0 +1,23 @@
+31 neue Tests bestanden; Gesamtlauf 1407 bestanden, eine bekannte
+CI-Dateiprüfung ausgenommen. Regressionsskript erfolgreich.
+
+Geprüft mit Python 3.12.16; Hauptlauf mit den im Projekt angegebenen Versionen
+Pandas 3.0.2, NumPy 2.4.4 und Streamlit 1.56.0. Neue Zusammenfassung zusätzlich
+unter Pandas 2.3.3/Streamlit 1.68.0 getestet. Übrige transitive Testabhängigkeiten
+wurden aus dem Paketindex aufgelöst; kein Deployment-/Cloud-Verbindungsnachweis.
+
+Neue Prüfungen: vollständige Bereichsabdeckung, native Einheiten/Pence,
+fehlende MA200 ohne Ersatzrechnung, laufende Tageskerze/Livepreis/Chartkontext
+ohne Einfluss auf das Tagesfazit, gemeinsame geschlossene Basis aller echten
+Legacy-Kontextfunktionen, unveränderte Eingabedaten auch bei Callbackfehlern,
+fehlende/defekte/doppelte/zukünftige/veraltete Tagesdaten, Muster noch entstehend
+versus bestätigt, alte/entfernte/verbrauchte/ausstehende Muster nicht als frisch,
+Gegenrichtungen statt einseitiger Aussage, einzelne Bausteinausfälle sichtbar,
+Wochen-/Stunden- und CRV-Basis separat, tatsächliche Streamlit-Anzeige samt
+Profilwechsel, ungesicherter/falscher/future Abrufzeitpunkt und gültiger Tagesabschluss.
+Keine echten Provider-/Broker-/Nutzer-Abfragen oder Handelsausführung für die Tests.
+
+Die ausgenommene Prüfung betrifft die bereits im bereitgestellten Ausgangs-
+projekt fehlende Datei .github/workflows/quality.yml. Die Änderung an
+legacy_app.py besteht ausschließlich aus der Einfügung des neuen sichtbaren
+Kurzfazits; alle anderen vorhandenen Python-Quelldateien bleiben bytegleich.

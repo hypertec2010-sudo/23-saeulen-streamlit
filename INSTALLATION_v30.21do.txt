@@ -1,0 +1,53 @@
+CHSM v30.21do – Wiederherstellung vollständig leerer abgeschlossener Schlusskerzen
+Basis: v30.21dn; dessen historische Kennzeichnung bleibt erhalten.
+
+Installation:
+1. App beenden und bisherigen Projektordner sichern.
+2. ZIP IN den bestehenden Projektordner entpacken; enthaltene Dateien ersetzen.
+   VERSION.txt liegt neben legacy_app.py; modules und tests zusammenführen.
+   Nicht den gesamten Projektordner durch den Patchordner ersetzen.
+3. App wie bisher starten; angezeigte Version v30.21do.
+4. Zunächst nur Reddit/RDDT über die gezielte Aktualisierung neu analysieren.
+   Ein alter gespeicherter Screener-Snapshot allein führt keinen Datenabruf aus.
+
+Gesicherter Befund:
+Die bisherige Erholungskette prüfte nur Historien mit weniger als zehn Zeilen.
+Eine lange Historie mit vollständig leerer abgeschlossener Schlusskerze löste
+keinen Ersatzabruf aus und wurde im normalen 15-Minuten-Kurscache gehalten.
+Die vorangegangenen Diagnose-/Leerzeilenpatches konnten keine Kurse beschaffen.
+Wo die unbrauchbare Zeile ursprünglich entstand (Datenquelle, yfinance-Parser,
+Bereinigung), ist ohne Vergleich der tatsächlichen Antworten nicht belegt.
+
+Änderung:
+Bei einer vollständig leeren letzten abgeschlossenen OHLC-Zeile versucht die
+Vollanalyse einmal je zwischengespeicherter Antwort den bestehenden direkten
+Yahoo-Chart-Ersatzpfad. Dieser umgeht den yfinance-History-Parser, verwendet aber
+weiterhin Yahoo: Es handelt sich nicht um einen unabhängigen zweiten Anbieter.
+Der Pfad verwendet maximal die vorhandenen zwei Yahoo-Hosts bei Abruffehlern.
+Pacing und globale Rate-Limit-Sperre bleiben aktiv.
+Ein Radar-Light-Lauf erhält weiterhin keinen zusätzlichen Wiederherstellungsabruf.
+Ein nachfolgender Vollanalyselauf kann dessen defekten Cacheeintrag prüfen.
+
+Übernahme nur bei genügend Historie, Abdeckung der ursprünglichen Tagesdaten,
+fehlender Kerze enthalten und gültigen positiven endlichen OHLC-Werten.
+Die komplette Antwort ersetzt die Historie mit exakt der explizit angeforderten
+Kursbereinigung. Kein Vermischen bereinigter und unbereinigter Einzelkerzen.
+Eine angeforderte bereinigte Rohantwort ohne Adjusted-Close-Reihe wird abgelehnt.
+Es werden keine Kurse erfunden oder fortgeschrieben. Ein fehlgeschlagener Versuch
+wird auf derselben Cache-Antwort nicht wiederholt. Ein neuer bewusster manueller
+Scan darf wie bisher neu abrufen; bitte keine Serien von Wiederholungen starten.
+
+Ergebnis:
+Vollständige aktuelle Ersatzdaten ermöglichen wieder eine aktuelle Berechnung.
+Das garantiert weder positive Signale noch eine Kauf-/Aufstockungsfreigabe.
+Bleiben auch die direkt abgerufenen Kurse unvollständig, bleibt der Stand
+historisch/veraltet. Dann muss die tatsächliche Datenquelle weiter geprüft werden;
+ein erneuter vollständiger Watchlist-Scan löst fehlende Quelldaten nicht verlässlich.
+
+Prüfung:
+113 Tests bestanden, einschließlich 14 neuer Wiederherstellungstests, direktem
+Chartparser, Kursbereinigung, Cacheverhalten, Quarantäne und aktueller Signalbasis.
+Python 3.12, pandas 3.0.2, numpy 2.4.4, Streamlit 1.56.0.
+Alle Providerantworten in Tests simuliert; keine Live-Yahoo-Abfrage, keine Garantie,
+dass Yahoo die betroffenen aktuellen Kurse auf dem Nutzerrechner vollständig liefert.
+Keine Nutzerdaten oder Secrets im Paket.

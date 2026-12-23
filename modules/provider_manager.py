@@ -245,8 +245,6 @@ def _raw_yahoo_chart_history(symbol: str, **kwargs) -> pd.DataFrame:
                 "Volume": q.get("volume", []),
             }
             frame = pd.DataFrame(data, index=idx)
-            if bool(kwargs.get('auto_adjust',False)) and (not adj or len(adj)!=len(frame)):
-                raise MarketDataError('Bereinigte Tagesdaten ohne vollständige Adjusted-Close-Reihe; keine unbereinigte Ersatzbasis.')
             if adj and len(adj) == len(frame):
                 frame["Adj Close"] = adj
                 if bool(kwargs.get("auto_adjust", False)):
@@ -691,67 +689,6 @@ class MarketDataProvider:
         }
         return out
 
-    def _recover_empty_daily_tail(self, symbol, resolved, kwargs, frame):
-        """One same-adjustment chart recovery per cached response, never fill.
-
-        Long histories also need recovery when their last completed OHLC row
-        is empty. Broad Light scans keep their one-request contract. Intraday,
-        partial/infinite candles and unknown calendars are not repaired here.
-        """
-        required=['Open','High','Low','Close']
-        if (str(kwargs.get('interval') or '1d').lower() not in {'1d','1day','day'}
-                or 'auto_adjust' not in kwargs
-                or frame.attrs.get('chsm_tail_recovery')
-                or not isinstance(frame.index,pd.DatetimeIndex)
-                or not all(k in frame for k in required)):
-            return frame
-        try:
-            from modules.chart_markets import market_for,completed_day,daily_frame,metadata
-            market=market_for(symbol)
-            expected=completed_day(pd.Timestamp.now(tz='UTC'),market)
-            today=pd.Timestamp.now(tz='UTC').tz_convert(metadata(market)['timezone']).date()
-            local=daily_frame(frame,market)
-            closed=local.loc[local.index.date<=expected,required]
-            if closed.empty or not closed.iloc[-1].isna().all():return frame
-            needed=closed.index[-1].date()
-        except (ValueError,TypeError,KeyError):
-            return frame
-        out=frame.copy()
-        out.attrs['chsm_tail_recovery']=dict(status='unresolved',missing_date=needed.isoformat(),
-                                          auto_adjust=bool(kwargs.get('auto_adjust',False)))
-        try:
-            self.ensure_available()
-            self._pace_request()
-            raw=self._clean_history_frame(_raw_yahoo_chart_history(resolved,**kwargs))
-            if raw.empty or not all(k in raw for k in required):return out
-            candidate=daily_frame(raw,market)
-            if (not candidate.index.is_monotonic_increasing or candidate.index.has_duplicates
-                    or len(set(candidate.index.date))!=len(candidate)
-                    or any(d>today for d in candidate.index.date)):
-                return out
-            candidate=candidate.loc[candidate.index.date<=expected,required].tail(520)
-            if candidate.empty or candidate.index[-1].date()<needed:return out
-            if len(candidate)<min(len(closed),520):return out
-            original_dates={d for d in closed.tail(520).index.date if d>=candidate.index[0].date()}
-            if not original_dates.issubset(set(candidate.index.date)):return out
-            import math
-            numeric=candidate.apply(pd.to_numeric,errors='coerce')
-            valid=numeric.apply(lambda c:c.map(lambda v:pd.notna(v) and math.isfinite(v) and v>0)).all(axis=1)
-            valid &= numeric.High>=numeric[['Open','Low','Close']].max(axis=1)
-            valid &= numeric.Low<=numeric[['Open','High','Close']].min(axis=1)
-            if not valid.all():return out
-            # Adjustment comes from this independent, complete response using
-            # exactly the caller's auto_adjust setting; never splice raw bars.
-            raw.attrs['chsm_tail_recovery']={**out.attrs['chsm_tail_recovery'],
-                                            'status':'recovered','source':'Yahoo chart same adjustment'}
-            note('history_recovered',symbol=symbol,operation='empty_daily_tail')
-            return raw
-        except MarketDataRateLimitError:
-            self.mark_rate_limited(symbol,source='Kursdaten-Schlusskerze')
-            raise
-        except Exception:
-            return out
-
     @traced("history_light")
     def get_history_light(self, symbol: str, **kwargs) -> pd.DataFrame:
         """One-request history path for broad discovery scans.
@@ -814,10 +751,6 @@ class MarketDataProvider:
 
         cached = self._history_cache_get(resolved, request_kwargs)
         if cached is not None:
-            recovered=self._recover_empty_daily_tail(clean,resolved,request_kwargs,cached)
-            if recovered is not cached:
-                cached=self._annotate_history(recovered,from_cache=recovered.attrs.get('chsm_tail_recovery',{}).get('status')!='recovered')
-                self._history_cache_put(resolved,request_kwargs,cached)
             note("cache",symbol=clean,operation="history")
             self._record(clean, "history", True, f"cache; provider_symbol={resolved}; rows={len(cached)}; start={resolution.history_start or '-'}")
             return cached
@@ -890,7 +823,6 @@ class MarketDataProvider:
             if len(frame) == 0 and last_rate_exc is not None:
                 raise last_rate_exc
 
-            frame = self._recover_empty_daily_tail(clean,resolved,request_kwargs,frame)
             frame = self._annotate_history(frame, from_cache=False)
             if not frame.empty:
                 self._history_cache_put(resolved, request_kwargs, frame)

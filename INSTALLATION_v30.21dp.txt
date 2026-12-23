@@ -1,0 +1,36 @@
+CHSM v30.21dp – zusätzliche Schlusskerzen-Ersatzabrufe zurückgenommen
+Basis: v30.21do (mit bisherigen Updates bis v30.21dn).
+
+Der zusätzliche automatische Ersatzabruf aus v30.21do erhöht Yahoo-Anfragen
+und kann zur beobachteten HTTP-429-Begrenzung beigetragen haben. Er wird vollständig
+zurückgenommen. Provider-Code bytegleich mit dem Stand vor v30.21do.
+Die Ursache des konkreten Yahoo-Limits lässt sich dadurch nicht abschließend beweisen.
+
+Installation:
+1. Keine weiteren Scans oder Provider-Tests starten; App beenden.
+2. Projektordner sichern. ZIP IN den bestehenden Projektordner entpacken und
+   enthaltene Dateien ersetzen; modules/tests zusammenführen. Nicht den gesamten
+   Projektordner ersetzen. VERSION.txt liegt neben legacy_app.py.
+3. Ab dem letzten HTTP 429 zunächst mindestens die 30-minütige Schutzpause des
+   Tools ohne Abfragen verstreichen lassen. Die Dauer ist keine Garantie für die
+   Freigabe durch Yahoo. Neustarten umgeht keine serverseitige Begrenzung.
+4. App wie bisher starten; Version v30.21dp. Zunächst nur einen Wert gezielt
+   aktualisieren. Bei erneutem 429 keine weiteren Versuche starten.
+
+Änderung:
+- Keine zusätzliche Schlusskerzen-Erholung aus v30.21do mehr, auch nicht aus
+  defekten Radar-Light-Cacheantworten.
+- Vorhandene frühere Fallbacks für sehr kurze/neue Listings bleiben unverändert.
+- Bisherige Caches, globales Pacing und Rate-Limit-Sperre bleiben unverändert.
+- OHLC-Diagnose und Darstellung vollständig leerer Schlusszeilen als fehlende
+  Tagesdaten bleiben durch die vorhandenen Updates bis v30.21dn erhalten.
+- Fehlende aktuelle Kurse werden nicht wiederhergestellt oder geschätzt. Die
+  Lösung dieses Datenproblems bleibt offen und ist vom Zurücknehmen der zusätzlichen
+  Anfragen zu unterscheiden. Alte Daten erzeugen keine aktuelle Signalbestätigung.
+- Keine Änderungen an Watchlisten, Beständen, Pie-Grenzen, Nutzerdateien oder Secrets.
+
+Prüfung:
+103 Tests bestanden; vier Regressionstests ersetzen die Tests der zurückgenommenen
+v30.21do-Funktion. Geprüft: keine Zusatzanfrage bei leerem Tagesende, Cache-Wiederverwendung,
+bewusster manueller Refresh, Sperre nach HTTP 429, bestehende OHLC-/Frühindikation.
+Provider-Antworten simuliert, keine Live-Yahoo-Abfragen.

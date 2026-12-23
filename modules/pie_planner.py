@@ -119,9 +119,12 @@ def plan(holdings,scan,*,cash=0.,new_cash=0.,rules=None,history=None,now=None,cu
     # Sell-side step first. A weak name already below its target is never bought.
     for r in clean:
         if r['signal']!='increase':r['target']=min(r['target'],r['current'])
+        r['constraints']=[]
         delta=r['target']-r['current']
         buy_step=cfg['step']*.5 if r['regime']=='recovery' else cfg['step']
+        if delta>buy_step+1e-9 or delta < -cfg['step']-1e-9:r['constraints'].append('Schrittgröße begrenzt die Änderung.')
         delta=max(-cfg['step'],min(buy_step,delta))
+        if 1e-9<abs(delta)<cfg['minimum']-1e-9:r['constraints'].append('Änderung unter der Mindeständerung von '+str(cfg['minimum'])+' Prozentpunkten.')
         if abs(delta)<cfg['minimum']-1e-9:delta=0.
         r['next']=r['current']+min(0.,delta)
         r['buy']=max(0.,delta)
@@ -130,12 +133,17 @@ def plan(holdings,scan,*,cash=0.,new_cash=0.,rules=None,history=None,now=None,cu
         headroom=max(0.,cfg['max_group']-sum(r['next'] for r in members))
         desired=sum(r['buy'] for r in members)
         if desired>headroom:
-            for r in members:r['buy']*=headroom/desired
+            for r in members:
+                if r['buy']>0:r['constraints'].append('Gruppengrenze begrenzt die verfügbare Aufstockung.')
+                r['buy']*=headroom/desired
     available=min(100.-sum(r['next'] for r in clean),max(0.,cfg['max_equity']-sum(r['next'] for r in clean)))
     buys=sum(r['buy'] for r in clean)
     if buys>available:
-        for r in clean:r['buy']*=max(0.,available)/buys
+        for r in clean:
+            if r['buy']>0:r['constraints'].append('Verfügbare Liquidität bzw. Aktienquote begrenzt die Aufstockung.')
+            r['buy']*=max(0.,available)/buys
     for r in clean:
+        if 1e-9<r['buy']<cfg['minimum']-1e-9:r['constraints'].append('Verbleibende Aufstockung nach Verteilung unter der Mindeständerung.')
         if r['buy']<cfg['minimum']-1e-9:r['buy']=0.
         r['next']+=r['buy']
     budget=cfg['turnover']
@@ -143,7 +151,9 @@ def plan(holdings,scan,*,cash=0.,new_cash=0.,rules=None,history=None,now=None,cu
     for r in ordered:
         delta=r['next']-r['current'];take=min(abs(delta),budget)
         if take<cfg['minimum']-1e-9:take=0.
-        if take<abs(delta)-1e-9:r['reason']+=' Umsetzung durch Gesamtvolumengrenze begrenzt.'
+        if take<abs(delta)-1e-9:
+            r['reason']+=' Umsetzung durch Gesamtvolumengrenze begrenzt.'
+            r['constraints'].append('Gesamtvolumengrenze begrenzt die Umsetzung; gegebenenfalls bleibt weniger als die Mindeständerung.')
         r['next']=r['current']+(take if delta>0 else -take)
         budget-=take
     output=[]
@@ -164,6 +174,7 @@ def plan(holdings,scan,*,cash=0.,new_cash=0.,rules=None,history=None,now=None,cu
             'Bestätigte Stände':r['count'],'Bestätigung':str(r['count'])+'/'+str(cfg['confirmations']) if r['signal'] in {'increase','reduce'} else '–','Tagesbasis':r['basis'],'Begründung':r['reason'],
             'Kursentwicklung 5T %':d.get('ret5'),'Kursentwicklung 20T %':d.get('ret20'),
             'Pie-Rang %':d.get('rank'),'Verglichene Titel':d.get('peer_count',0),
+            'Umsetzungsgrenzen':' '.join(r['constraints']),
             'Gemeinsames Vergleichsfenster':d.get('peer_window',''),'Vergleichshinweis':d.get('peer_note','')})
 
     equity_next=sum(r['Vorschlag %'] for r in output)

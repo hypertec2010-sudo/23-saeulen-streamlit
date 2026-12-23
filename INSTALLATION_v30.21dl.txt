@@ -1,0 +1,37 @@
+CHSM v30.21dl – verständliche Pie-Auswertung
+Basis: v30.21dk (bereitgestellte Projektdatei).
+
+Installation:
+1. App beenden. Bestehenden Projektordner zur Sicherung kopieren.
+2. ZIP in den BESTEHENDEN Projektordner entpacken; enthaltene Dateien ersetzen.
+   VERSION.txt muss neben der vorhandenen legacy_app.py liegen, modules und tests
+   werden mit den bestehenden Ordnern zusammengeführt. Den Projektordner nicht ersetzen.
+3. App wie bisher starten. Angezeigte Version: v30.21dl.
+
+Neu in der Pie-Auswertung:
+- Relative Kursstärke im Pie (0–100) statt Pie-Rang %.
+- Was fehlt zur Änderung? zeigt zusätzliche Bedingungen schon bei 1/2:
+  Bestätigung, CRV-Beleg/Mindestwert, relative Führung, bereits erreichtes Gewicht.
+- Umsetzungsgrenzen für Schrittgröße, Mindeständerung, Gruppenlimit,
+  verfügbare Liquidität/Aktienquote und Gesamtvolumen werden erläutert.
+- Prüfstand unterscheidet Vorschau, gespeicherten Tagesstand und fehlende Daten.
+- Frühe Erholung erkannt beschreibt das Signal ohne Freigabe zur Gewichtsanpassung.
+- Speichern des Prüfstands aktualisiert die Anzeige; kein automatisches Speichern.
+
+Bedienung:
+Nach der Auswertung „Pie und diesen Prüfstand speichern“ verwenden.
+„Bestand und Regeln speichern“ übernimmt keinen neu berechneten Prüfstand.
+Für eine weitere Bestätigung braucht es einen anderen abgeschlossenen Tagesstand
+mit demselben Entwicklungszustand. Gleiche Tagesbasis zählt nur einmal.
+2/2 allein garantiert keine Gewichtsänderung.
+
+Gewichtungsregeln, Signal-Policy, Speicher-Namensräume und Nutzergrenzen unverändert.
+Keine Watchlisten-, Bestands-, Cache-, Secret- oder Speicherdaten im Paket.
+Die neue Spaltenbezeichnung und die zusätzlichen Erläuterungen erscheinen auch im CSV.
+Interne Ausgaben behalten Pie-Rang % für Kompatibilität; UI/CSV verwenden den neuen Namen.
+
+Validierung: 215 Pie-Tests bestanden; reale Streamlit-AppTest-Speicherinteraktion.
+Python 3.12, pandas 3.0.2, numpy 2.4.4, Streamlit 1.56.0.
+500 synthetische Portfolios: alle bisherigen Ausgabefelder vollständig identisch
+mit v30.21dk; nur erklärende Zusatzspalte im Rechenkern.
+Kein Live-Test auf dem Nutzerrechner und keine Provider-Abfragen.

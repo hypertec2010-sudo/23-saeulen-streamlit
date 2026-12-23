@@ -248,10 +248,15 @@ render(st,pd.DataFrame(rows),storage=Storage(),watchlist='Example')
     table=next(df.value for df in app.dataframe if 'Entwicklung' in df.value)
     assert table.loc[table['Ticker']=='A','Nächster Schritt'].iloc[0]=='Begrenzte Wiederaufstockung'
     assert 'Signal' not in table and 'Bestätigung' in table
+    assert 'Was fehlt zur Änderung?' in table and 'Relative Kursstärke im Pie (0–100)' in table
+    assert 'Pie-Rang %' not in table
+    assert (table['Prüfstand']=='Aktueller Tagesstand noch nicht gespeichert').all()
     next(t for t in app.toggle if t.label=='Ausführliche Prüftabelle anzeigen').set_value(True).run()
     assert not app.exception and sum('Entwicklung' in df.value for df in app.dataframe)==2
     next(b for b in app.button if b.label=='Pie und diesen Prüfstand speichern').click().run()
     assert not app.exception
     saved=app.session_state['saved']
+    table=next(df.value for df in app.dataframe if 'Entwicklung' in df.value)
+    assert (table['Prüfstand']=='Tagesstand gespeichert').all()
     assert saved['reviews'][-1]['signal_policy']==pp.SIGNAL_POLICY
     assert saved['reviews'][-1]['development']['A']['regime']=='recovery'

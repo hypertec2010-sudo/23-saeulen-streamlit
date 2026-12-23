@@ -6,6 +6,7 @@ from modules import pie_planner as engine
 from modules import pie_valuation as valuation
 from modules import pie_directory as directory
 from modules.pie_groups import resolve as resolve_group, text as group_text, fill_missing
+from modules.pie_explanation import explain, RANK_COLUMN, CHECK_COLUMN
 
 
 def _seed(frame,config):
@@ -129,7 +130,7 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
         prior_reviews=[dict(r,currency=r.get('currency',config.get('currency','EUR'))) for r in state.get('reviews',[])]
         from modules.pie_units import render as render_units
         valuation_frame=render_units(st,clean,frame,state,saved_config,key=key)
-        st.caption('Bestand und Regeln speichern sichert die Eingaben. Für die neuen Signalbestätigungen unten Pie und diesen Prüfstand speichern verwenden.')
+        st.info('Für die nächste Signalbestätigung: nach der Auswertung unten „Pie und diesen Prüfstand speichern“ anklicken. „Bestand und Regeln speichern“ sichert nur Eingaben und bisherige Prüfstände, nicht den gerade berechneten Tagesstand.')
         if st.button('Bestand und Regeln speichern',key=key+'_save_shares',disabled=not owner):
             try:
                 st.session_state[key]=directory.save_book(storage,name,dict(owner=owner,config=saved_config,revision=revision,
@@ -159,12 +160,21 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
             proposal=engine.plan(marked['holdings'],valuation_frame,cash=cash,new_cash=new_cash,rules=rules,history=state.get('history'),currency=currency)
         except (ValueError,TypeError) as exc:st.info(str(exc));return
         st.caption('Experimenteller Papierplan nach Entwicklungsregeln v30.21dj. Einstiegsampeln steuern diese Gewichtung nicht. Stabilisierung bleibt ohne signalbedingte Reduktion; neue Strukturbrüche und weitere Verschlechterung werden getrennt geprüft. Frühe Erholung braucht mehrere belegte Hinweise, aktuellen Zielspielraum und relative Führung für eine begrenzte Wiederaufstockung.')
-        table=pd.DataFrame(proposal['rows'])
+        table=pd.DataFrame(explain(proposal,state.get('history')))
+        if st.session_state.pop(key+'_saved_check_feedback',False):
+            _saved_feedback(st,storage,name,state,catalog_key)
         table=table.round({'Ist %':2,'Regelziel %':2,'Vorschlag %':2,'Änderung pp':2,'Betrag Basiswährung':2,'Pie intern %':2,'Pie-Rang %':1,'Kursentwicklung 5T %':2,'Kursentwicklung 20T %':2})
         table=table.drop(columns=['Signal'])
+        table=table.rename(columns={'Pie-Rang %':RANK_COLUMN})
+        unsaved=sum(table['Prüfstand']=='Aktueller Tagesstand noch nicht gespeichert')
+        if unsaved:
+            st.warning(f'{unsaved} aktuelle Tagesstände noch nicht gespeichert. Die Bestätigung enthält bereits diese Vorschau. Unten „Pie und diesen Prüfstand speichern“ anklicken, damit sie beim nächsten Laden verfügbar bleibt.')
+        else:
+            st.caption('Alle verwendbaren aktuellen Tagesstände sind bereits gespeichert; dieselbe Tagesbasis zählt auch bei erneutem Scannen nur einmal.')
+        st.caption('Bestätigung 1/2 bedeutet: ein passender Tagesstand, zwei erforderlich. Ein weiterer abgeschlossener Tagesstand mit gleichem Entwicklungszustand kann die Bestätigung ergänzen. Ein Zustandswechsel startet die Zählung neu; 2/2 allein garantiert keine Gewichtsänderung.')
         st.caption('Ist, Regelziel und Vorschlag beziehen sich auf Aktien plus Liquiditätsreserve. Pie intern % verteilt nur den vorgesehenen Aktienanteil auf 100 %. Die gewünschte Reserve separat vorhalten; interne Zielgewichte allein steuern sie nicht.')
-        st.dataframe(table,hide_index=True,use_container_width=True,column_order=['Ticker','Entwicklung','Ist %','Vorschlag %','Änderung pp','Bestätigung','Nächster Schritt','Änderungsgrund','Pie-Rang %','Begründung'])
-        st.caption('Pie-Rang: 100 = stärkster Vergleichswert, 0 = schwächster; keine Gewinnwahrscheinlichkeit. Verglichen werden lokale Kursänderungen im gleichen Datumsfenster, ohne Dividenden/FX. Rang allein erzeugt keine Käufe. Risikogrenzen können unabhängig vom Entwicklungszustand eine Reduktion begründen.')
+        st.dataframe(table,hide_index=True,use_container_width=True,column_order=['Ticker','Entwicklung','Ist %','Vorschlag %','Änderung pp','Bestätigung','Nächster Schritt',CHECK_COLUMN,'Prüfstand','Änderungsgrund',RANK_COLUMN,'Begründung'])
+        st.caption('Relative Kursstärke im Pie: 100 = stärkster, 0 = schwächster Vergleichswert im gewählten Aktienkorb. Basis ist der Durchschnitt der Kursveränderungen über fünf und 20 gemeinsame Handelstage in Handelswährung, ohne Dividenden/FX. Keine Gesamtbewertung der Chartqualität oder Gewinnwahrscheinlichkeit. Der Rang allein erzeugt keine Käufe. Risikogrenzen können unabhängig vom Entwicklungszustand eine Reduktion begründen.')
         if st.toggle('Ausführliche Prüftabelle anzeigen',value=False,key=key+'_full_table_dj'):
             st.dataframe(table,hide_index=True,use_container_width=True)
         st.write(f"Cash im nächsten Vorschlag: {proposal['cash_next_pct']:.1f} % · gewünschtes Regelziel: {proposal['cash_target_pct']:.1f} % · geändertes Aktienvolumen: {proposal['turnover_pct']:.1f} %")
@@ -181,7 +191,8 @@ def render(st,frame,*,storage,watchlist,fx_resolver=None):
             payload=dict(owner=owner,config=saved_config,revision=revision,history=proposal['history'],reviews=prior_reviews+[review])
             try:
                 st.session_state[key]=directory.save_book(storage,name,payload)
-                _saved_feedback(st,storage,name,st.session_state[key],catalog_key)
+                st.session_state[key+'_saved_check_feedback']=True
+                st.rerun()
             except (ValueError,RuntimeError) as exc:st.error(str(exc))
         with st.expander('Renditevergleich mit eigenen historischen Daten',expanded=False):
             st.caption('Heutige Zustände sind kein Backtest. Hier werden nur Prüfstände der aktuellen Entwicklungsregeln verglichen; alte Regelversionen bleiben gespeichert, werden aber nicht vermischt. Hier lassen sich tatsächliche gespeicherte Papier-Prüfstände mit Halten und wöchentlicher Gleichgewichtung vergleichen. Gleicher fester Aktienkorb und gleiche Anfangsaktienquote; keine Auswahl heutiger Gewinner rückwirkend.')

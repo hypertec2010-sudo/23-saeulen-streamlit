@@ -1,0 +1,40 @@
+CHSM v30.21dn – vollständig leere Schlusszeilen korrekt behandeln
+Basis: v30.21dm. Dessen Diagnose-Erweiterungen und Pie-Anzeige bleiben bestehen.
+
+Installation:
+1. App beenden und bisherigen Projektordner sichern.
+2. ZIP IN den bestehenden Projektordner entpacken; enthaltene Dateien ersetzen.
+   VERSION.txt liegt neben legacy_app.py; modules und tests zusammenführen.
+   Nicht den gesamten Projektordner durch den Patchordner ersetzen.
+3. App wie bisher starten; angezeigte Version v30.21dn.
+4. Zunächst einen betroffenen Wert neu auswerten. Bereits gespeicherte alte
+   Screener-Zeilen behalten die bisherige Meldung, bis sie neu aufgebaut sind.
+
+Verhalten:
+Vollständig leere OHLC-Schlusszeilen sind fehlende Beobachtungen. Zusammenhängende
+leere Zeilen am Ende werden nur aus der lokalen Auswertungskopie ausgeschlossen.
+Originalhistorie und Speicher bleiben unverändert. Der letzte vollständige Stand
+bleibt historisch darstellbar. Fehlende Tagesdaten, letzter vollständiger Stand und
+erwarteter abgeschlossener Handelstag werden genannt. Frühe Drehung wird als
+Tagesdaten veraltet gekennzeichnet; daraus keine aktuelle Bestätigung.
+Muster und Chartkurzfazit bleiben historisch; kein frisches Pie-Signal daraus.
+Teilweise fehlende, nicht positive, unendliche oder widersprüchliche Kerzen sowie
+leere Kerzen mitten in der Historie bleiben gesperrt.
+Keine synthetischen Preise, kein Forward-Fill, keine Toleranzlockerung.
+Keine zusätzlichen Provider-Abfragen. Eine ausdrücklich gestartete Analyse nutzt
+wie bisher die normalen Datenabrufe und Caches.
+
+Nachgestellter Fehlerfall: 22.12.2026 vollständig leere OHLC-Schlusszeile.
+Anzeige nach Patch: Tagesdaten fehlen für 22.12.; letzter vollständiger Stand 21.12.
+Das behebt die pauschale Sperre für diesen Leerzeilenfall, liefert aber nicht die
+fehlenden Kurse. Wo die unbrauchbare Zeile ursprünglich entstand, ist nicht belegt.
+Bei weiterhin angezeigter OHLC-Sperre bleibt die Diagnose für teilweise fehlende,
+nicht endliche oder widersprüchliche Werte erforderlich.
+
+Prüfung:
+475 Regressionstests bestanden (einschließlich der ersten 12 neuen Leerzeilentests).
+Danach 13 Leerzeilentests bestanden, einschließlich zusätzlich ergänztem echten
+Screener-Zeilenaufbau und Snapshot-Rücklesen. Insgesamt 476 unterschiedliche Tests.
+Python 3.12; pandas 3.0.2; numpy 2.4.4; Streamlit 1.56.0.
+Keine Live-Prüfung auf dem Nutzerrechner; keine Provider-Abfrage in den Tests.
+Keine Nutzerdaten oder Secrets im Paket.

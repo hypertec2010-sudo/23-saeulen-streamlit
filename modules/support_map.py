@@ -84,6 +84,15 @@ def build_support_map(result, *, now=None):
         frame=source.loc[[d<=expected for d in dates],required].tail(520).copy()
         if not verified_sessions(list(frame.index.date),market,today.year):
             return unavailable('Tagesdaten enthalten Kerzen außerhalb verifizierter Börsensitzungen oder des Kalenderbereichs.')
+        # A wholly empty trailing row is an absent observation, not a candle.
+        # Trim only the tail of this local copy. Never bridge interior holes,
+        # accept partial candles, coerce text placeholders or fill price values.
+        end=len(frame)
+        while end and frame.iloc[end-1].isna().all():
+            end-=1
+        if end<len(frame):
+            base['missing_tail_dates']=[d.date().isoformat() for d in frame.index[end:]]
+            frame=frame.iloc[:end].copy()
         if len(frame)<60:
             return unavailable('Mindestens 60 abgeschlossene Tageskerzen erforderlich.')
         frame=frame.apply(pd.to_numeric,errors='coerce')
@@ -110,6 +119,10 @@ def build_support_map(result, *, now=None):
                     price_source='Analysekurs · Zeitstempel nicht separat geprüft' if quote is not None and quote>0 else 'Letzter abgeschlossener Tagesschluss',
                     currency=str(r.get('ccy') or r.get('currency') or (r.get('info') or {}).get('currency') or ''),
                     atr=atr,reason='Historische Tiefzonen; keine Bestätigung einer Bodenbildung.')
+        if base.get('missing_tail_dates'):
+            base['reason']=(f"Tagesdaten fehlen: {', '.join(base['missing_tail_dates'][:3])}"
+                            f"; letzter vollständiger Stand {base['basis_date']}, erwartet {base['expected_date']}. "
+                            'Nur historische Auswertung; keine aktuelle Signalbestätigung.')
         points=_pivots(frame)
         zones=[];singles=[]
         for group in _clusters(points):

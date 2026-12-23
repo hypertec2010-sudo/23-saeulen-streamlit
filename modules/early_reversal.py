@@ -144,6 +144,9 @@ def build_early_reversal(result, *, now=None, daily_context=None, pattern_packag
     if context.get('stale'):
         out.update(state='stale',label=LABELS['stale'],reason='Abgeschlossene Tagesbasis veraltet; historische Hinweise sind keine aktuelle Frühindikation.',
                    next_check='Tagesdaten aktualisieren.',confirmation=None,invalidation=None)
+        if context.get('missing_tail_dates'):
+            out['reason']=context['reason']
+            out['missing_tail_dates']=list(context['missing_tail_dates'])
     return out
 
 

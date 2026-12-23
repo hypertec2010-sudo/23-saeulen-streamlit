@@ -2262,7 +2262,8 @@ def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen"
     _early_da = r.get("early_reversal_pkg")
     if (not isinstance(_early_da,dict) or _early_da.get("policy")!=EARLY_POLICY
             or _early_da.get("basis_date")!=_support_map_ck.get("basis_date")
-            or _early_da.get("ohlc_diagnostics")!=_support_map_ck.get("ohlc_diagnostics")):
+            or _early_da.get("ohlc_diagnostics")!=_support_map_ck.get("ohlc_diagnostics")
+            or _early_da.get("missing_tail_dates")!=_support_map_ck.get("missing_tail_dates")):
         _early_da = build_early_reversal(r,daily_context=_support_map_ck,pattern_package=_chart_patterns_cm)
     from modules.pie_groups import sector as _pie_sector_df
     from modules.pie_valuation import build_quote as _pie_quote_dd

@@ -1,4 +1,5 @@
 """Compact explanations for the independent early-reversal column."""
+import json
 import pandas as pd
 from modules.early_reversal import POLICY,fields
 
@@ -9,6 +10,14 @@ def render_package(st,package):
     p=package if isinstance(package,dict) and package.get('policy')==POLICY else {}
     if not p.get('available'):
         st.info(p.get('reason') or 'Neu scannen, um frühe Drehhinweise zu berechnen.')
+        diagnostic=p.get('ohlc_diagnostics') or {}
+        if diagnostic.get('samples'):
+            with st.expander('Betroffene Tageskerzen · Datenprüfung',expanded=False):
+                st.caption('Bis zu drei Beispiele aus der verwendeten Historie. Diese Werte wurden weder entfernt noch korrigiert; eine kleine Abweichung ist allein kein Nachweis ihrer Ursache.')
+                st.dataframe(pd.DataFrame([{'Datum':s['date'],**s['values'],'Fehler':'; '.join(s['problems'])}
+                                           for s in diagnostic['samples']]),hide_index=True,use_container_width=True)
+                st.download_button('OHLC-Diagnose herunterladen',json.dumps(diagnostic,ensure_ascii=False,indent=2),
+                                   file_name='CHSM_OHLC_Diagnose.json',mime='application/json',key='early_ohlc_diagnose')
         return
     st.markdown('**'+p['label']+' · '+p['trend_context']+'**')
     st.write(p['reason'])

@@ -35,7 +35,13 @@ def _empty(reason='Neu scannen, um frühe Drehhinweise zu prüfen.'):
 def build_early_reversal(result, *, now=None, daily_context=None, pattern_package=None):
     r=result if isinstance(result,dict) else {}
     context=daily_context if isinstance(daily_context,dict) and daily_context.get('ticker')==str(r.get('ticker') or r.get('Ticker') or '').strip().upper() else build_support_map(r,now=now)
-    if not context.get('available'):return _empty(context.get('reason') or 'Tagesbasis fehlt.')
+    if not context.get('available'):
+        out=_empty(context.get('reason') or 'Tagesbasis fehlt.')
+        if context.get('ohlc_diagnostics'):
+            from copy import deepcopy
+            out['ohlc_diagnostics']=deepcopy(context['ohlc_diagnostics'])
+            out['next_check']='Betroffene historische Kerzen prüfen; keine verlässliche Frühindikation aus dieser Historie.'
+        return out
     source=daily_frame(r['df'],context.get('market','US'))
     f=source.loc[source.index.date<=pd.Timestamp(context['basis_date']).date()].tail(260).copy()
     c=pd.to_numeric(f.Close,errors='coerce');o=pd.to_numeric(f.Open,errors='coerce')

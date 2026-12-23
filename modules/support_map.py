@@ -12,6 +12,34 @@ from modules.chart_markets import market_for, completed_day, metadata, daily_fra
 POLICY = 'support_map_v30.21ck'
 
 
+def _ohlc_diagnostics(frame, valid):
+    """Describe rejected candles without dropping, repairing or rounding them."""
+    rejected=frame.loc[~valid]
+    samples=[]
+    for day,row in rejected.head(3).iterrows():
+        values={k:number(row[k]) for k in ('Open','High','Low','Close')}
+        problems=[]
+        for key,value in values.items():
+            if value is None:problems.append(key+' fehlt/ist nicht endlich')
+            elif value<=0:problems.append(key+' ist nicht positiv')
+        o,h,l,c=(values[k] for k in ('Open','High','Low','Close'))
+        if h is not None:
+            for key,value in [('Open',o),('Close',c),('Low',l)]:
+                if value is not None and value>h:problems.append(key+' über High')
+        if l is not None:
+            for key,value in [('Open',o),('Close',c)]:
+                if value is not None and value<l:problems.append(key+' unter Low')
+        samples.append(dict(date=day.date().isoformat(),values=values,problems=problems))
+    first=samples[0]
+    fmt=lambda v:'fehlt/nicht endlich' if v is None else repr(v)
+    reason=('Ungültige OHLC-Werte in der verwendeten Historie. '
+            f"{len(rejected)} von {len(frame)} Tageskerzen betroffen; erster Fehler {first['date']}: "
+            +'; '.join(first['problems'])+'. '
+            +' · '.join(k+'='+fmt(v) for k,v in first['values'].items())
+            +'. Keine Datenkorrektur durchgeführt.')
+    return dict(invalid_count=len(rejected),checked_bars=len(frame),samples=samples),reason
+
+
 def _pivots(frame):
     values=frame.Low.tolist()
     return [(i,float(values[i])) for i in range(3,len(values)-3)
@@ -63,7 +91,8 @@ def build_support_map(result, *, now=None):
         valid &= frame.High>=frame[['Open','Close','Low']].max(axis=1)
         valid &= frame.Low<=frame[['Open','Close','High']].min(axis=1)
         if not valid.all():
-            return unavailable('Ungültige OHLC-Werte in der verwendeten Historie.')
+            diagnostics,reason=_ohlc_diagnostics(frame,valid)
+            return {**unavailable(reason),'ohlc_diagnostics':diagnostics}
         gaps=[(b-a).days for a,b in zip(frame.index.date[:-1],frame.index.date[1:])]
         if market in {'US','XETRA'}:
             continuous=max(gaps)<=10 and sum(g<=4 for g in gaps)/len(gaps)>=.7

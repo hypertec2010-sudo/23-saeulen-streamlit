@@ -1,0 +1,34 @@
+CHSM v30.21dm – Diagnose gesperrter Tages-OHLC-Historien
+
+Dies ist eine Diagnose-Erweiterung, keine bestätigte Behebung der Ursache
+bei SPCX, Reddit, Palo Alto, Arm oder Axon. Deren fehlerhafte Kurskerzen
+liegen in der Arbeitsumgebung nicht vor. Die strikte Datenprüfung bleibt erhalten.
+
+Installation auf v30.21dl (auch kumulativ auf v30.21dk möglich):
+1. App beenden und bisherigen Projektordner sichern.
+2. ZIP IN den bestehenden Projektordner entpacken und enthaltene Dateien ersetzen.
+   VERSION.txt liegt neben legacy_app.py; modules/tests zusammenführen.
+   Nicht den gesamten bestehenden Projektordner durch den Patchordner ersetzen.
+3. App wie bisher starten; Version v30.21dm.
+
+Neu:
+- Die OHLC-Fehlermeldung nennt Zahl der betroffenen und geprüften Tageskerzen,
+  erstes fehlerhaftes Datum, Fehlerart und O/H/L/C-Werte.
+- Screener: Frühe Drehung / Früh-Grund übernimmt diese Meldung.
+- Unter „Frühe Drehung · Gründe und nächste Prüfung“ Aktie auswählen;
+  „Betroffene Tageskerzen · Datenprüfung“ zeigt bis zu drei Beispiele
+  und bietet „OHLC-Diagnose herunterladen“ als JSON an.
+- Beim Neuaufbau einer Screener-Zeile wird die bisherige pauschale
+  Frühindikationsmeldung durch die erweiterte Diagnose ersetzt.
+
+Nach Installation zunächst nur einen betroffenen Wert neu analysieren,
+beispielsweise RDDT, und die erweiterte Meldung oder Diagnose bereitstellen.
+Alte bereits gespeicherte Screener-Zeilen enthalten den neuen Beleg noch nicht;
+ein bloßer App-Neustart rekonstruiert keine dort nicht gespeicherten Rohdaten.
+Keine komplette Watchlist nur zur Diagnose neu scannen.
+
+Keine Datenkorrektur, Toleranzlockerung oder Entfernung fehlerhafter Kerzen.
+Keine zusätzlichen Provider-Abfragen durch die Diagnose selbst. Der explizit
+gestartete Analyselauf nutzt wie bisher die normalen Datenabrufe/Caches.
+Trading-Regeln, Watchlisten, Bestände und Speicherzugriff unverändert.
+Pie-Anzeige aus v30.21dl ist enthalten. Keine Nutzerdaten oder Secrets im Paket.

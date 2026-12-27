@@ -32,11 +32,12 @@ def evaluate(row,book,now):
         entry,stop,target=weights.levels(reps)
         if not 0<stop<bars[-1]['close']<=entry:continue
         result['plans'][horizon]=dict(entry=entry,stop=stop,target=target,
+                                       lamp=op.LIGHT[max(h[field] for h in hits)],
                                        signals=[h['kind'] for h in reps])
     return result
 
 
-def candidates(frame,errors,book,now):
+def candidates(frame,errors,book,now,*,missing=None):
     failed=op.failed_tickers(errors)
     pool=[]
     if not isinstance(frame,pd.DataFrame) or 'Ticker' not in frame:return pool
@@ -50,14 +51,35 @@ def candidates(frame,errors,book,now):
             comparison=evaluate(row,book,now)
         except (ValueError,TypeError,KeyError,IndexError,OverflowError):
             comparison={'plans':{},'priorities':{},'day':''}
-        elevated=any(w['tier']>=3 for w in comparison['priorities'].values())
-        if lamp not in ('🟢','🟡') and not (lamp in ('🔴','⚪') and elevated):
+        # Visibility for modelling is separate from rating and entry approval.
+        if lamp not in ('🟢','🟡') and not comparison['plans']:
             continue
-        labels=[h+' '+weights.label(w) for h,w in comparison['priorities'].items()]
-        label=' · '.join([lamp+' '+t, str(row.get('Status') or '–'),
-                          str(row.get('Live-Score') or '–'), 'Kurs '+str(row.get('Kurs','–'))]+labels)
+        if comparison['plans'] and not risk.risk_basis_from_row(row):
+            if missing is not None:missing.append(t)
+            if lamp not in ('🟢','🟡'):continue
+        hints=[]
+        for horizon,plan in comparison['plans'].items():
+            hints.append(horizon+' '+plan['lamp'])
+        label=' · '.join([t,*hints,'Hauptampel '+lamp])
         pool.append((label,row,comparison))
-    return pool
+    # Keep scan order within each section.
+    return sorted(pool,key=lambda item:not item[2]['plans'])
+
+
+def filter_pool(pool,choice):
+    if choice=='Alle':return pool
+    if choice=='Mit Hinweis':return [item for item in pool if item[2]['plans']]
+    if choice=='Ab Erhöht':
+        return [item for item in pool if any(w['tier']>=3 for w in item[2]['priorities'].values())]
+    return [item for item in pool if choice in item[2]['plans']]
+
+
+def select_pool(st,pool):
+    count=sum(bool(c['plans']) for _,_,c in pool)
+    st.caption(f'{count} von {len(pool)} Aktien mit experimentellem Hinweis. Diese stehen oben. Die Farben neben Kurzfrist und Swing zeigen jeweils den stärksten Hinweis, die Priorität steht im Vergleich.')
+    choice=st.radio('Auswahl im Risiko-Rechner',['Alle','Mit Hinweis','Kurzfrist','Swing','Ab Erhöht'],
+                    horizontal=True,key='risk_dw_filter')
+    return filter_pool(pool,choice)
 
 
 def load_candidates(st,storage,scope,frame,errors):
@@ -66,7 +88,11 @@ def load_candidates(st,storage,scope,frame,errors):
     except Exception:
         book=dict(events={},scores={})
         st.warning('Vergleichsspeicher nicht lesbar. Die Signalbeschleunigung fehlt.')
-    return candidates(frame,errors,book,pd.Timestamp.now(tz='UTC'))
+    missing=[]
+    pool=candidates(frame,errors,book,pd.Timestamp.now(tz='UTC'),missing=missing)
+    if missing:
+        st.info('Hinweis vorhanden, aber die Risikobasis fehlt bei '+', '.join(missing)+'. Bei Bedarf nur diese Werte im Screener neu scannen.')
+    return pool
 
 
 def compare(basis,context,account,pct,cap):

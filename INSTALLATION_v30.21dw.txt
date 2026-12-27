@@ -1,0 +1,10 @@
+CHSM v30.21dw · Experimentelle Hinweise im Risiko-Rechner
+
+Installation auf v30.21dv
+App beenden und bisherigen Stand sichern. VERSION.txt und legacy_app.py im Projektordner ersetzen. modules/risk_comparison.py ersetzen und tests/test_risk_selection_dw.py ergänzen. Alle übrigen Dateien und eigenen Daten behalten. Die App wie bisher neu starten. Keine neuen Python-Pakete.
+
+Risiko-Rechner öffnen und „Mit Hinweis“ oder „Swing“ wählen. Im Feld „Setup auswählen“ die Aktie wählen und bei „Berechnungsbasis“ auf Swing wechseln. Die Vergleichstabelle zeigt alle verfügbaren Varianten unabhängig von dieser Detailauswahl.
+
+Die Standardansicht „Alle“ führt Aktien mit aktuellem Hinweis zuerst auf. Ein einzelner grüner oder gelber Hinweis reicht auch bei roter oder weißer Hauptampel für die Berechnung, sofern die gespeicherte Risikobasis vorhanden ist. Die Farbe neben dem jeweiligen Horizont ist der stärkste Hinweis. „Ab Erhöht“ filtert gezielt nach der Gruppenpriorität. Eine einzelne grüne Ausbruchsvorbereitung bleibt in der Priorität Normal.
+Fehlgeschlagene oder mehrdeutige Einträge bleiben ausgeschlossen. Bei fehlender Analysebasis zeigt der Rechner einen Hinweis auf die betroffenen Ticker. Veraltete Signale werden nicht als aktuelle Rechenvariante angeboten. Ohne belegten Widerstand bleiben Ziel und CRV offen.
+Keine zusätzlichen Kursabrufe. Risikobudget, Positionslimit, Hauptampel und Handelsfreigaben bleiben unverändert. Getestet mit synthetischen Kursreihen, unter anderem zu den gezeigten Marken von DELL und IBM.

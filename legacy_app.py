@@ -24249,12 +24249,13 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                         elif cockpit_area == "📐 Risiko-Rechner":
                             st.markdown(f"### Risiko-/Positionsgrößen-Rechner · {APP_VERSION}")
                             from modules import risk_comparison as _risk_dv
-                            st.caption("Grün und Gelb sowie Rot und Weiß ab erhöhter Kurzfrist- oder Swing-Priorität. Es gilt die gesamte Scanliste unabhängig vom Anzeigefilter. Die Hauptampel bleibt unverändert.")
+                            st.caption("Grün und Gelb sowie alle Aktien mit einem aktuellen Kurzfrist- oder Swing-Hinweis und gespeicherter Risikobasis. Auch ein einzelner Hinweis reicht für den Vergleich.")
                             _risk_pool_dv = _risk_dv.load_candidates(
                                 st, _storage_v280, (selected_watchlist_name, monitor_style, live_monitor_horizon),
                                 _decision_queue_source_v309, _live_errors_df)
+                            _risk_pool_dv = _risk_dv.select_pool(st, _risk_pool_dv)
                             if not _risk_pool_dv:
-                                st.info("Keine passenden Werte im Scan. Fehlgeschlagene oder mehrdeutige Einträge sind ausgeschlossen.")
+                                st.info("Keine passenden Werte für diese Ansicht. Unter Alle werden auch klassische Kandidaten angezeigt. Fehlgeschlagene und mehrdeutige Einträge bleiben ausgeschlossen.")
                             else:
                                 calc_options = [item[0] for item in _risk_pool_dv]
                                 csel1, csel2 = st.columns([1.5, 1.0])
@@ -24273,8 +24274,9 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                     risk_currency = _risk_dv.unit(risk_currency) or default_risk_currency_v2410
 
                                 # v30.21bv: immutable basis captured by the same scan as this row.
-                                if selected_calc_row.get("Ampel") in ("🔴", "⚪"):
-                                    st.warning("Die Hauptampel ist rot oder weiß. Die erhöhte Priorität ermöglicht nur einen rechnerischen Vergleich. Bestehende Einstiegssperren bleiben aktiv.")
+                                st.caption(f"{selected_calc_ticker} · {selected_calc_row.get('Status') or '–'} · Live-Score {selected_calc_row.get('Live-Score') or '–'} · Kurs {selected_calc_row.get('Kurs') or '–'}")
+                                if selected_calc_row.get("Ampel") not in ("🟢", "🟡"):
+                                    st.warning("Nur zur Berechnung. Der Hinweis ändert weder die Hauptampel noch bestehende Einstiegssperren.")
                                 _risk_module.render_snapshot_calculator(st, selected_calc_row, currency=risk_currency, comparison=_risk_context_dv)
                                 from modules.trade_watch_ui import render_capture as _capture_risk_watch_bx
                                 _capture_risk_watch_bx(st, pd.DataFrame([selected_calc_row]), key="watch_risk")

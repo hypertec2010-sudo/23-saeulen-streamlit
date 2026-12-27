@@ -90,6 +90,7 @@ def _legacy_analyze_stock_impl(
 
     benchmark_symbol, benchmark_label = select_benchmark(ticker, info)
     benchmark_df = load_benchmark_data(benchmark_symbol)
+    from modules.opportunities import benchmark as _benchmark_dq
     market_info = evaluate_market_filter(benchmark_df)
 
     close = df["Close"]
@@ -2439,6 +2440,7 @@ def _legacy_analyze_stock_impl(
         "stock_fomo_pkg": stock_fomo_pkg,
         "market_fomo_pkg": market_fomo_pkg,
         "fomo_smart_money_pkg": fomo_smart_money_pkg,
+        "_benchmark_dq": _benchmark_dq(benchmark_df),
         "benchmark_symbol": benchmark_symbol,
         "benchmark_label": benchmark_label,
         "price": price,

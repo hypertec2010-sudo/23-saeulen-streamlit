@@ -2726,6 +2726,7 @@ def analyze_stock(
 
     benchmark_symbol, benchmark_label = select_benchmark(ticker, info)
     benchmark_df = load_benchmark_data(benchmark_symbol)
+    from modules.opportunities import benchmark as _benchmark_dq
     market_info = evaluate_market_filter(benchmark_df)
 
     close = df["Close"]
@@ -4531,6 +4532,7 @@ def analyze_stock(
         "company_summary": company_summary,
         "confidence_info": confidence_info,
         "market_info": market_info,
+        "_benchmark_dq": _benchmark_dq(benchmark_df),
         "benchmark_symbol": benchmark_symbol,
         "benchmark_label": benchmark_label,
         "price": price,

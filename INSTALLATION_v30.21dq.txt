@@ -1,0 +1,22 @@
+CHSM v30.21dq · experimentelle Kurzfrist- und Swing-Chancen
+
+Installation auf v30.21dp
+App beenden und bisherigen Projektordner sichern. Dateien aus dem ZIP im vorhandenen Projektordner zusammenführen. VERSION.txt liegt neben legacy_app.py. Unter modules und tests nur die enthaltenen Dateien ergänzen bzw. ersetzen. App wie bisher starten.
+Der Patch enthält keine Zugangsdaten, Nutzerbestände oder Watchlisten. Keine neue Abhängigkeit.
+
+Live-Screener öffnen, wie gewohnt scannen und „Kurzfrist- & Swing-Chancen“ aufklappen. Ein selektiver Scan reicht für die ausgewählten Aktien. Alte gespeicherte Zeilen enthalten die neuen Vergleichsdaten noch nicht. Die Regeln benötigen vollständige abgeschlossene Tageskerzen und einen passenden Abrufzeitpunkt. Die Datenprüfung erklärt fehlende Belege. Ein fehlgeschlagener Re-Scan zählt nicht als neuer Treffer.
+Die Erweiterung verwendet die bereits geladenen Aktien- und Indexdaten. Die üblichen Scans fragen wie bisher Kurse ab. Der Trade-Wächter wird für diese Übersicht nicht gestartet. Veraltete oder fehlende Kurse werden nicht repariert.
+
+Grün bedeutet zuerst prüfen, Gelb beobachten. Die Hauptampel bleibt unabhängig. Kurzfrist bis 2 Prozent und eine durchschnittliche Tagesspanne (ATR14) zur Marke. Swing bis 5 Prozent und zwei ATR. Diese Grenzwerte und Prioritäten sind Versuchsregeln. Es gibt keine kalibrierte Gewinnwahrscheinlichkeit.
+Signalbeschleunigung vergleicht den Live-Score mit dem letzten erfassten Stand aus den fünf vorherigen Tageskerzen. Mindestens sechs Punkte Zuwachs, steigender Schluss und verbesserte Fünf-Tage-Dynamik. Erst ab dem zweiten unterschiedlichen Tag möglich.
+Bärenfalle erfordert eine Unterschreitung und Rückeroberung des vorherigen 20-Tage-Tiefs mit starkem Schluss. Erhöhtes Volumen ab dem 1,3-Fachen des vorherigen Durchschnitts erhöht die kurzfristige Priorität.
+Relative Stärke nutzt 15 gemeinsame Tagesintervalle. Mindestens drei Indexverluste ab 0,5 Prozent, dabei im Mittel mindestens 0,5 Prozentpunkte besser und positive Fünf-Tage-Entwicklung. Stärke an mindestens zwei Erholungstagen im Mittel erhöht die Swing-Priorität.
+Ausbruchsvorbereitung prüft schrumpfende Tagesspannen, höhere Tiefs, Schluss über dem MA20 und Nähe zum 20-Tage-Hoch. Abnehmendes Volumen erhöht die Priorität.
+Erster Rücksetzer sucht einen jüngsten Ausbruch mit Volumen, darauf eine erste ruhigere Korrektur oberhalb der Ausbruchsmarke und erneute Stärke.
+Das angezeigte CRV nutzt ein historisches lokales Hoch als Widerstand. Ein unbelegter Widerstand bleibt offen. Earnings, Gebühren und individuelle Risikogrenzen fließen nicht in die Priorität ein.
+
+Erfolgskontrolle
+Automatische Speicherung im vorhandenen Benutzerspeicher, getrennt nach Watchliste, Stil und Live-Horizont. Eigener Bereich für maximal 3.000 Hinweise und die letzten acht erfassten Score-Tage je Aktie. Keine rückwirkende Erzeugung aus alten Snapshots. Ein neuer Stand derselben Tagesbasis kann den Score aktualisieren. Die erste protokollierte Idee pro Aktie, Typ und Tag bleibt eingefroren. Hinweise an aufeinanderfolgenden Tagen können sich überschneiden.
+Nach 1, 3, 5, 10 und 20 folgenden Tageskerzen erfolgt die Auswertung bei späteren normalen Scans auch für zwischenzeitlich erreichte Horizonte. Fehlende Beobachtungen zählen nicht als Verlust. Lücken, geänderte Kursbasis oder zu weit zurückliegende Beobachtungen können die Auswertung verhindern. Es gelten die vorhandenen Börsenkalender einschließlich der vereinfachten Xetra-Wochentagsregel.
+Der erste Vergleich misst ab dem ursprünglichen Schluss. Der zweite startet mit der Folgeeröffnung nach einem bestätigenden Tagesschluss. Beide enden am ausgewählten Folgetag ab Hinweis. Keine Ausstiegssimulation. Modellkosten für den gesamten Vorgang werden einmal in Prozentpunkten abgezogen, voreingestellt 10 Basispunkte bzw. 0,10 Prozentpunkte. Einzelergebnisse und CSV sind im Bereich Erfolgskontrolle abrufbar.
+Die Offline-Tests prüfen die Funktion. Aussagekraft und Profitabilität müssen erst anhand künftiger Beobachtungen bewertet werden.

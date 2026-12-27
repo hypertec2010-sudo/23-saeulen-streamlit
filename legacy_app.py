@@ -20780,6 +20780,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                 }
                                 st.session_state["v246_live_monitor_cache"] = _partial_cache_payload_v3021d
                                 live_cache_v246 = _partial_cache_payload_v3021d
+                                from modules.opportunities import capture as _capture_dq
+                                _capture_dq(st, _storage_v280, (selected_watchlist_name, monitor_style, live_monitor_horizon), _partial_df_v3021d, _partial_success_tickers_v3021d)
                                 try:
                                     _partial_snapshot_ok_v3021d = _live_screener_snapshot.save_snapshot(
                                         _storage_v280,
@@ -21152,6 +21154,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                 # ATOMARER COMMIT: Session + persistente Snapshots erst jetzt.
                                 st.session_state["v246_live_monitor_cache"] = _live_cache_payload_v287b
                                 live_cache_v246 = _live_cache_payload_v287b
+                                from modules.opportunities import capture as _capture_dq
+                                _capture_dq(st, _storage_v280, (selected_watchlist_name, monitor_style, live_monitor_horizon), _working_live_df_v287b)
                                 try:
                                     _snapshot_saved_v287b = _live_screener_snapshot.save_snapshot(
                                         _storage_v280,
@@ -21416,6 +21420,10 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                         from modules.pie_planner_ui import render as _render_pie_without_scan_dh
                         _render_pie_without_scan_dh(st, pd.DataFrame(), storage=_storage_v280, watchlist=selected_watchlist_name, fx_resolver=_v303i_resolve_auto_fx)
 
+
+                    if _live_view_v3021l == "📡 Live-Screener" and not _decision_queue_source_v309.empty:
+                        from modules.opportunities import render as _render_dq
+                        _render_dq(st, _storage_v280, (selected_watchlist_name, monitor_style, live_monitor_horizon), _decision_queue_source_v309, _live_errors_df)
 
                     # v30.6: persist one provider-free tactical snapshot per Berlin day
                     # only from an already completed Atomic full scan. The module dedupes

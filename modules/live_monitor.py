@@ -2265,12 +2265,14 @@ def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen"
             or _early_da.get("ohlc_diagnostics")!=_support_map_ck.get("ohlc_diagnostics")
             or _early_da.get("missing_tail_dates")!=_support_map_ck.get("missing_tail_dates")):
         _early_da = build_early_reversal(r,daily_context=_support_map_ck,pattern_package=_chart_patterns_cm)
+    from modules.opportunities import evidence as _evidence_dq
     from modules.pie_groups import sector as _pie_sector_df
     from modules.pie_valuation import build_quote as _pie_quote_dd
     return {
         "__pie_quote": _pie_quote_dd(r, _chart_patterns_cm),
         "__early_reversal": _early_da,
         **early_fields(_early_da),
+        "__opportunity_dq": _evidence_dq(r,_chart_patterns_cm),
         "__chart_patterns": _chart_patterns_cm,
         "__focus_zones": _focus_cw,
         "Fokus-Zone": focus_brief(_focus_cw),
@@ -3265,7 +3267,7 @@ def apply_live_watchlist_status_history_v220(live_df, *, watchlist_name="", styl
                           if str(c).startswith("__")
                           and not str(c).startswith("__pkg_")
                           and not str(c).startswith("__diag_")
-                          and str(c) not in {"__env_sector", "__env_industry", "__env_stock", "__risk_basis", "__watch_setup", "__support_map", "__chart_patterns", "__pie_quote", "__focus_zones", "__early_reversal"}]:
+                          and str(c) not in {"__env_sector", "__env_industry", "__env_stock", "__risk_basis", "__watch_setup", "__support_map", "__chart_patterns", "__pie_quote", "__focus_zones", "__early_reversal", "__opportunity_dq"}]:
         if _internal_col in enriched.columns:
             enriched = enriched.drop(columns=[_internal_col])
     from modules.support_map import attach_support_briefs

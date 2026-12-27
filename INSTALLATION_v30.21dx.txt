@@ -1,0 +1,8 @@
+CHSM v30.21dx · Lesbare Hinweise im dunklen Design
+
+Update für v30.21dw
+Im App-Projekt legacy_app.py und VERSION.txt ersetzen. Die Testdatei kann im Ordner tests ergänzt werden. Bei Streamlit Cloud beide App-Dateien gemeinsam ins bestehende Repository übernehmen und nach dem Neustart die Seite neu laden. Falls Safari noch den alten Stand zeigt, mit Wahltaste + Befehlstaste + R neu laden.
+
+Die blauen Streamlit-Infofelder erhalten appweit helle Schrift und helle unterstrichene Links. Auch der aktive Navigationseintrag erhält einen definierten Kontrast. Die Berechnungen und Datenabfragen bleiben unverändert. Kein neuer Scan erforderlich.
+
+Offline geprüft mit Streamlit-AppTest und berechnetem Farbkontrast. Keine Sichtprüfung in Safari.

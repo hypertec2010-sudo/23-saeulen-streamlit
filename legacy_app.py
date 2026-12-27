@@ -6191,6 +6191,34 @@ body{
     color:inherit;
 }
 
+/* CHSM contrast: info boxes and the current page on our dark app surface.
+   Streamlit can independently select its light palette in the browser. */
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]),
+[data-testid="stAlert"] [data-testid="stAlertContentInfo"] {
+    background-color:#1a3250 !important;
+    color:#f8fafc !important;
+}
+[data-testid="stAlert"] [data-testid="stAlertContentInfo"] *,
+[data-testid="stSidebarNavLink"][aria-current="page"],
+[data-testid="stSidebarNavLink"][aria-current="page"] * {
+    color:#f8fafc !important;
+    -webkit-text-fill-color:currentColor !important;
+}
+[data-testid="stAlert"] [data-testid="stAlertContentInfo"] a,
+[data-testid="stAlert"] [data-testid="stAlertContentInfo"] a * {
+    color:#bfdbfe !important;
+    text-decoration:underline;
+}
+[data-testid="stAlert"] [data-testid="stAlertContentInfo"] :is(pre,code) {
+    background-color:#10243e !important;
+}
+[data-testid="stSidebarNavLink"][aria-current="page"] {
+    background-color:#253956 !important;
+}
+[data-testid="stSidebarNavLink"][aria-current="page"]:hover {
+    background-color:#304b70 !important;
+}
+
 .metric-card{
     background:linear-gradient(180deg,#111827 0%, #0f172a 100%);
     border-radius:16px;

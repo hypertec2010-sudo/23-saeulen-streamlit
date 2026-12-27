@@ -141,7 +141,9 @@ def resolve_entries(entries, resolver=None):
     return symbols, notes + extra
 
 
-def request_key(universe, style, entries, model_version=RADAR_VERSION):
+def request_key(universe, style, entries, model_version=RADAR_VERSION, profile="Klassisch"):
+    if profile != "Klassisch":
+        model_version = str(model_version) + ":light:" + profile
     # Stable before/after a scan, even for company-name inputs. Actual symbols are
     # additionally recorded and hashed inside the result.
     return scan_key(universe, style, [str(x).strip().upper() for x in entries if str(x).strip()], model_version)
@@ -665,10 +667,13 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
                        model_version=RADAR_VERSION, progress=None, clock=utcnow,
                        source="manual", rate_limit_abort_after=1,
                        per_ticker_pause_seconds=0.0, rate_limit_pause_seconds=0.0,
-                       sleeper=None):
+                       sleeper=None, profile="Klassisch", storage=None, cached_index=None):
     """Provider-friendly Radar: OHLCV prefilter -> full CHSM finalists only."""
     if style not in STYLES:
         raise ValueError("Unbekannter Radar-Suchstil")
+    from .radar_opportunities import PROFILES, LightScan, scope
+    if profile not in PROFILES or (style == "Chartmuster" and profile != "Klassisch"):
+        raise ValueError("Unbekannte Radar-Light-Vorauswahl")
     entries = list(entries)
     symbols, resolution = resolve_entries(entries, resolver if universe == "Eigene Liste" else None)
     if not symbols:
@@ -687,7 +692,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
         return {
             "schema_version": SCHEMA_VERSION, "radar_version": RADAR_VERSION,
             "model_version": model_version, "catalog_version": CATALOG_VERSION,
-            "key": request_key(universe, style, entries, model_version),
+            "key": request_key(universe, style, entries, model_version, profile),
             "scan_id": "radar-" + start.strftime("%Y%m%d-%H%M%S") + "-" + uuid4().hex[:8],
             "universe": universe, "style": style, "source": source,
             "started_at": start.isoformat(), "completed_at": end.isoformat(),
@@ -707,6 +712,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
             entries=entries, model_version=model_version, source=source, start=start,
             history_loader=history_loader, clock=clock, progress=progress)
 
+    opportunities = LightScan(storage, scope(universe, style, universe_digest(symbols)), cached_index)
     light_rows, light_errors = [], []
     aborted = False
     abort_reason = ""
@@ -722,6 +728,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
             light = build_light_candidate(frame, ticker=ticker, style=style)
             from .radar_setup_audit import chart_audit
             light["chart_preview"] = chart_audit({"ticker":ticker,"df":frame,"price":light["price"]}, now=clock(), full_context=False)
+            opportunities.add(light, frame, style, clock())
             light_rows.append(light)
         except Exception as exc:
             info = safe_scan_error(exc)
@@ -739,7 +746,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
         return {
             "schema_version": SCHEMA_VERSION, "radar_version": RADAR_VERSION,
             "model_version": model_version, "catalog_version": CATALOG_VERSION,
-            "key": request_key(universe, style, entries, model_version),
+            "key": request_key(universe, style, entries, model_version, profile),
             "scan_id": "radar-" + start.strftime("%Y%m%d-%H%M%S") + "-" + uuid4().hex[:8],
             "universe": universe, "style": style, "source": source,
             "started_at": start.isoformat(), "completed_at": end.isoformat(),
@@ -752,7 +759,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
             "light_errors": light_errors, "preselected_symbols": [],
         }
 
-    ranked_light = sorted(light_rows, key=lambda r: (-float(r.get("light_score") or 0), str(r.get("ticker") or "")))
+    ranked_light = opportunities.rank(light_rows, profile, clock())
     selected = [r["ticker"] for r in ranked_light[:limit]]
     if not selected:
         raise ValueError("Radar-Light konnte keine Kandidaten vorselektieren.")
@@ -772,7 +779,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
     )
     # Analytical identity stays tied to the complete requested universe even
     # though only finalists receive the expensive full analysis.
-    full["key"] = request_key(universe, style, entries, model_version)
+    full["key"] = request_key(universe, style, entries, model_version, profile)
     full["symbols_hash"] = universe_digest(symbols)
     full["started_at"] = start.isoformat()
     full["resolution"] = resolution
@@ -782,6 +789,8 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
     full["preselected_symbols"] = selected
     full["preselection"] = ranked_light
     full["provider_strategy"] = "radar-light -> full-analysis"
+    full["light_profile"] = profile
+    full["signals_saved"] = bool(full.get("rows") and snapshot_valid(full) and opportunities.commit())
     return full
 
 

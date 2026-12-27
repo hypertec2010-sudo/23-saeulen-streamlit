@@ -6041,7 +6041,7 @@ def compute_radar_style_sort_shared(row, result_map, style_name):
     return radar_professional_sort_score(row, result_map, style_name)
 
 
-def _v3021_run_radar_scan(*, universe, style, entries, source="manual", progress=None, full_analysis_limit=15):
+def _v3021_run_radar_scan(*, universe, style, entries, source="manual", progress=None, full_analysis_limit=15, profile="Klassisch"):
     from modules.candidate_radar import run_two_stage_scan
 
     # v30.21at: broad universes receive a price-only technical prefilter first.
@@ -6060,7 +6060,21 @@ def _v3021_run_radar_scan(*, universe, style, entries, source="manual", progress
         # new 15-minute in-process history cache during their full analysis.
         return _market_provider_v2845a.get_history_light(ticker, period="3y", auto_adjust=True)
 
+    references = {}
+    def _cached_index(ticker):
+        symbol = select_benchmark(ticker)[0]
+        if symbol not in references:
+            references[symbol] = None
+            for params in (dict(period="1y", auto_adjust=True),
+                           dict(period="1y", interval="1d", auto_adjust=True, actions=False)):
+                cached = _market_provider_v2845a._history_cache_get(symbol, params)
+                if cached is not None and not cached.empty:
+                    references[symbol] = cached
+                    break
+        return symbol, references[symbol]
+
     return run_two_stage_scan(
+        profile=profile, storage=globals().get("_storage_v280"), cached_index=_cached_index,
         universe=universe, style=style, entries=entries,
         analyze=_radar_analyze_cached,
         decide=build_professional_radar_decision_v18,

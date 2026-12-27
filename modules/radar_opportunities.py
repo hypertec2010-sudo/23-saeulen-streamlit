@@ -1,0 +1,162 @@
+"""Radar-Light adapter. Only consumes supplied bars and cached reference data."""
+from copy import deepcopy
+import pandas as pd
+from . import opportunities as op
+from .chart_patterns import build_chart_patterns
+
+PROFILES = {'Klassisch': None, 'Kurzfrist': 'short', 'Swing': 'swing'}
+
+
+def scope(universe, style, digest):
+    # All horizons inspect the same pool. Never mix live and light scores.
+    return ('radar-light-dr', universe, style, digest)
+
+
+def priority(light, profile):
+    field = PROFILES[profile]
+    pairs = [(-hit[field], hit['dist']) for hit in light.get('signals', [])
+             if field and hit[field]]
+    return (*min(pairs, default=(0, 0)), -light['light_score'], light['ticker'])
+
+
+class LightScan:
+    def __init__(self, storage, identity, cached_index):
+        self.storage, self.identity = storage, identity
+        self.cached_index = cached_index
+        self.rows, self.indices = {}, {}
+        try:
+            self.key, book = op.read(storage, identity, True)
+            self.book = deepcopy(book)
+        except Exception:
+            self.key, self.book = None, dict(scores={}, events={})
+
+    def reference(self, ticker, market, day, now):
+        if not self.cached_index:
+            return '', {}
+        try:
+            symbol, frame = self.cached_index(ticker)
+            if frame is None:
+                return '', {}
+            if symbol not in self.indices:
+                stamp = pd.Timestamp(frame.attrs['chsm_history']['fetched_at'])
+                self.indices[symbol] = stamp, op.benchmark(op.daily_frame(frame, market))
+            stamp, values = self.indices[symbol]
+            close = op.bounds(pd.Timestamp(day).date(), market)[1]
+            if close + pd.Timedelta(minutes=30) <= stamp <= now:
+                return symbol, values
+        except Exception:
+            pass  # An unavailable reference must not suppress the other four rules.
+        return '', {}
+
+    def add(self, light, frame, style, now):
+        from .candidate_radar import build_light_candidate
+        ticker = light['ticker']
+        light.update(signals=[], signal_notes=[], signal_day='', signal_checked=False)
+        try:
+            meta = frame.attrs.get('chsm_history') or {}
+            if not meta.get('fetched_at'):
+                raise ValueError('Abrufzeit fehlt')
+            result = dict(ticker=ticker, df=frame, history_metadata=meta)
+            package = build_chart_patterns(result, now=now)
+            if not package['available']:
+                light['signal_notes'] = [package['reason']]
+                return
+            day, market = package['basis_date'], package['market']
+            light.update(signal_day=day, signal_unit=package['currency'])
+            data = op.daily_frame(frame, market)
+            closed = data.loc[data.index.date <= pd.Timestamp(day).date()]
+            score = build_light_candidate(closed, ticker=ticker, style=style)['light_score']
+            index, bench = self.reference(ticker, market, day, now)
+            extra = op.evidence(dict(result, benchmark_symbol=index, _benchmark_dq=bench), package)
+            self.rows[ticker] = {'Ticker': ticker, 'Radar-Light-Score': score, op.KEY: extra,
+                                 '__chart_patterns': package}
+        except ValueError as exc:
+            light['signal_notes'] = [str(exc)[:180]]
+        except Exception:
+            light['signal_notes'] = ['Tagesbasis nicht prüfbar']
+
+    def rank(self, lights, profile, now):
+        now = pd.Timestamp(now)
+        for light in lights:
+            row = self.rows.get(light['ticker'])
+            if row is None:
+                continue
+            try:
+                _, score, hits, notes = op.inspect_row(row, self.book, now)
+                light.update(signals=hits, signal_checked=True, signal_notes=notes,
+                             signal_score=score)
+            except ValueError as exc:
+                light['signal_notes'] = [str(exc)[:180]]
+            except Exception:
+                light['signal_notes'] = ['Signalprüfung nicht verfügbar']
+        self.asof = now
+        return sorted(lights, key=lambda item: priority(item, profile))
+
+    def commit(self):
+        if not self.key:
+            return False
+        try:
+            key, book = op.read(self.storage, self.identity, True)
+            if key != self.key or book != self.book:
+                return False
+            op.record(self.book, self.rows.values(), self.asof)
+            return bool(self.storage.save_namespace(key, self.book) and not self.storage.degraded)
+        except Exception:
+            return False
+
+
+def tables(payload, now, fresh):
+    selected = set(payload['preselected_symbols'])
+    results = {r['ticker']: r for r in payload['rows']}
+    hits, checks = [], []
+    for rank, light in enumerate(payload['preselection'], 1):
+        t, day = light['ticker'], light['signal_day']
+        try:
+            current = fresh and day == op.completed_day(pd.Timestamp(now), op.market_for(t)).isoformat()
+        except Exception:
+            current = False
+        state = ('nicht prüfbar' if not light['signal_checked'] else
+                 'aktuell' if current else 'historisch')
+        checks.append({'Ticker': t, 'Basis': day, 'Stand': state,
+                       'Light-Score (Schluss)': light.get('signal_score'),
+                       'Details': ' · '.join(light['signal_notes']) or 'Geprüft'})
+        full = results.get(t)
+        status = ('Nur Vorscan' if t not in selected else 'Fehlgeschlagen' if not full
+                  else 'Gesperrt' if full.get('gates') else full.get('status') or 'Geprüft')
+        for h in light['signals']:
+            hits.append({'Light-Rang': rank, 'Ticker': t, 'Setup': h['kind'],
+                         'Kurzfrist': op.LIGHT[h['short']] if current else '–',
+                         'Swing': op.LIGHT[h['swing']] if current else '–',
+                         'Abstand %': h['dist'], 'Prüfmarke': h['level'],
+                         'Vollanalyse': status if current else 'Historisch', 'Stand': state, 'Basis': day,
+                         'Strukturgrenze': h['floor'], 'Einheit': light['signal_unit'],
+                         'Widerstand': h['target'], 'Modell-CRV': h['crv'], 'Grund': h['why']})
+    return hits, checks
+
+
+def render(st, storage, payload, now, fresh):
+    hits, checks = tables(payload, now, fresh)
+    with st.expander(f"Kurzfrist- & Swing-Chancen · Radar-Light · {len(hits)} Hinweise", expanded=True):
+        st.caption(f"Vorauswahl {payload['light_profile']} · {sum(c['Stand']=='aktuell' for c in checks)} von {len(checks)} Vorscan-Werten aktuell prüfbar. 🟢 zuerst prüfen · 🟡 beobachten · ⚪ außerhalb des Zeithorizonts. Historische Hinweise ohne Ampel.")
+        if hits:
+            horizon = st.radio('Hinweise filtern · ohne neuen Scan', ['Alle', 'Kurzfrist', 'Swing'],
+                               horizontal=True, key='dr_filter')
+            visible = [h for h in hits if horizon == 'Alle' or h[horizon] in ('🟢', '🟡')]
+            if visible:
+                st.dataframe(pd.DataFrame(visible).round(4), hide_index=True)
+            else:
+                st.info('Keine aktuellen Hinweise für diesen Zeitraum.')
+            st.caption('Auf einen Tagesschluss über der Prüfmarke achten. Ein vorheriger Schluss unter der Strukturgrenze verwirft den Hinweis. Modell-CRV bis zum nächsten belegten lokalen Hoch ohne Kosten. Die Vollanalyse prüft Sperren separat. Kein Kaufsignal.')
+        else:
+            st.info('Keine Hinweise im Vorscan. Fehlende Vergleichsdaten stehen in der Datenprüfung.')
+        st.caption('Experimentell · Kurzfrist bis 2 % und eine durchschnittliche Tagesspanne (ATR14) zur Prüfmarke, Swing bis 5 % und zwei ATR. Signalbeschleunigung vergleicht den Radar-Light-Score abgeschlossener Tage. Relative Stärke benötigt bereits zwischengespeicherte Indexdaten.')
+        if st.checkbox('Datenprüfung für Radar-Light', key='dr_checks'):
+            st.dataframe(pd.DataFrame(checks), hide_index=True)
+        if not payload.get('signals_saved'):
+            st.warning('Dieser Scan wurde nicht sicher im Chancenprotokoll gespeichert.')
+        try:
+            _, book = op.read(storage, scope(payload['universe'], payload['style'], payload['symbols_hash']))
+        except Exception:
+            st.warning('Erfolgskontrolle derzeit nicht lesbar.')
+            return
+        op.render_outcomes(st, book, 'dr', 'Radar-Liste und Suchprofil über alle drei Vorauswahlmodi')

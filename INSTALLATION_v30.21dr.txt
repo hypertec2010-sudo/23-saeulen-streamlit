@@ -1,0 +1,16 @@
+CHSM v30.21dr · Kurzfrist- und Swing-Chancen im Kandidaten-Radar
+
+Installation auf v30.21dq
+App beenden und bisherigen Projektordner sichern. ZIP entpacken und die enthaltenen Dateien im Projektordner ergänzen oder ersetzen. VERSION.txt gehört neben legacy_app.py. In modules und tests jeweils nur die einzelnen enthaltenen Dateien kopieren. Alle übrigen Dateien und eigenen Daten behalten. App wie bisher starten. Keine neuen Abhängigkeiten.
+
+Bedienung
+Kandidaten-Radar öffnen, Liste und Suchprofil auswählen. Bei Leader, Charttechnik, Ausgewogen und Turnaround erscheint „Radar-Light · Vorauswahl“. Der eigene Modus „Chartmuster“ untersucht wie bisher sechs Formationen ohne Vollanalyse.
+„Klassisch“ sowie automatische Standardläufe wählen wie bisher nach Light-Score aus. In „Kurzfrist“ und „Swing“ kommen zuerst grüne, dann gelbe Hinweise des jeweiligen Horizonts. Bei Gleichstand zählt die geringere prozentuale Entfernung zur Prüfmarke, danach der höhere Light-Score. Jede Aktie benötigt maximal einen Platz. Restplätze werden klassisch aufgefüllt. Maximal 15 Vollanalysen in der App. Die Bewertung, Sperren und Rangfolge der Vollanalyse bleiben unabhängig.
+„Kandidatenliste jetzt scannen“ erzeugt einen neuen Stand je Vorauswahl. Ein Wechsel der Vorauswahl lädt den dazu passenden gespeicherten Stand, sofern vorhanden. Um beide Horizonte ohne erneuten Scan anzusehen, innerhalb der Chancenübersicht „Hinweise filtern“ nutzen. „Nur Vorscan“ bedeutet, dass es für diesen Wert keine Vollanalyse in diesem Lauf gab.
+
+Grenzen
+Die fünf Versuchsregeln verwenden abgeschlossene Tageskerzen. Kurzfrist bis 2 Prozent und 1 ATR14 zur Prüfmarke, Swing bis 5 Prozent und 2 ATR14. Bärenfalle, Ausbruchsvorbereitung und erster Rücksetzer verwenden Kurs- und Volumendaten. Signalbeschleunigung erfordert mindestens sechs zusätzliche Radar-Light-Punkte gegenüber dem jüngsten gespeicherten Vergleich der fünf vorherigen Handelstage sowie einen verbesserten Kursimpuls. Der Live-Screener hat einen eigenen Score. Relative Stärke braucht 16 passende Schlussstände aus dem vorhandenen Index-Cache. Ist der Cache leer, wird nichts nachgeladen. Die Datenprüfung nennt fehlende Belege. Es gibt keine zusätzliche Yahoo-Anfrage für die Signale. Normale Kursabrufe, Cache-Ablauf und die Auswahl anderer Finalisten können die tatsächliche Abfragezahl beeinflussen.
+Keine Kaufempfehlung oder Aussage über Gewinnwahrscheinlichkeit. Die Ampeln zeigen Prüfprioritäten. Das Modell-CRV bezieht sich auf das nächste belegte lokale Hoch und enthält keine Kosten.
+
+Erfolgskontrolle
+Vollständig beendete Scans mit mindestens einem Vollanalyse-Ergebnis protokollieren alle prüfbaren Hinweise einschließlich der reinen Vorscan-Treffer. Getrennt nach Benutzer, Liste mit ihrem Symbolbestand und Suchprofil. Alle drei Vorauswahlmodi teilen denselben Verlauf. Pro Ticker, Tag und Regel zählt der erste Hinweis. Wiederholtes Anzeigen erzeugt keine neuen Beobachtungen. Spätere Scans derselben Liste ergänzen Ergebnisse nach 1, 3, 5, 10 und 20 Handelstagen. Bis zu 3.000 Hinweise. Fehlende Folgekurse bleiben offen. Keine automatische Kursüberwachung. Tests liefen offline mit Testdaten, kein Live-Test bei Yahoo.

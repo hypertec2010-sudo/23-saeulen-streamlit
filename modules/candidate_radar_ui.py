@@ -167,7 +167,11 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             f"**Radar-Light: {len(entries)} Listeneinträge** · anschließend maximal 15 Vollanalysen · "
             f"Anzeigelimit {limit} begrenzt nur die Karten."
         )
-    key = radar.request_key(universe, style, entries, model_version)
+    profile = "Klassisch"
+    if style != "Chartmuster":
+        profile = _select(st, "Radar-Light · Vorauswahl", ["Klassisch", "Kurzfrist", "Swing"], "radar_dr_profile", "Klassisch")
+        st.caption("Klassisch sortiert nach Light-Score. Kurzfrist und Swing bevorzugen passende Signale, zuerst nach Ampel, dann nach Nähe zur Prüfmarke. Freie Plätze gehen an die nächsten Light-Scores. Die Vollanalyse behält ihre eigene Reihenfolge.")
+    key = radar.request_key(universe, style, entries, model_version, profile)
     owner = radar.text(getattr(storage, "user_id", None), "no-user")
     session_key = "radar_v3021_result_" + owner + "_" + key
     payload = st.session_state.get(session_key)
@@ -192,7 +196,8 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             status_line.write(f"{done}/{total} gepr\u00fcft \u00b7 {ticker}")
         try:
             with st.spinner("Sechs Chartmuster je Listeneintrag werden geprüft ..." if style == "Chartmuster" else "Radar-Light vorsortiert; danach laufen nur die besten Kandidaten durch die Vollanalyse ..."):
-                fresh = scan(universe=universe, style=style, entries=entries, source="manual", progress=progress)
+                fresh = scan(universe=universe, style=style, entries=entries, source="manual", progress=progress,
+                             **({"profile": profile} if profile != "Klassisch" else {}))
             if not radar.snapshot_valid(fresh, key) or (not fresh.get("rows") and style != "Chartmuster"):
                 raise ValueError("Vollst\u00e4ndiger Radar-Scan fehlt")
             payload = fresh
@@ -295,6 +300,9 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         from .radar_patterns import render_pattern_radar
         render_pattern_radar(st, payload, fresh=fresh, limit=limit, navigate=_navigate, manager=storage)
         return
+    if payload.get("light_profile"):
+        from .radar_opportunities import render as render_light
+        render_light(st, storage, payload, clock(), fresh)
     wl_rows, wl_failed = _records(watchlists_loader)
     catalog, catalog_failed = _records(catalog_loader)
     try:

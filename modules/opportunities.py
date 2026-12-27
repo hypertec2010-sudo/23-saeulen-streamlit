@@ -160,12 +160,15 @@ def detect(bars,extra,previous,score):
 def inspect_row(row,book,now):
     bars,extra=validated(row,now)
     ticker=row['Ticker']
-    score=num(str(row.get('Live-Score','')).split('/')[0])
+    score=num(str(row.get('Radar-Light-Score',row.get('Live-Score',''))).split('/')[0])
     if score is not None and not 0<=score<=100:score=None
     dates=[b['date'] for b in bars]
     past=book['scores'].get(ticker,{})
     previous=next((past[d] for d in reversed(dates[-6:-1]) if d in past),None)
     signals,notes=detect(bars,extra,previous,score)
+    if 'Radar-Light-Score' in row:
+        for hit in signals:
+            hit['why']=hit['why'].replace('Live-Score','Radar-Light-Score')
     return bars,score,signals,notes
 
 
@@ -331,17 +334,21 @@ def render(st,storage,scope,frame,errors=None):
             st.dataframe(pd.DataFrame(checks),hide_index=True)
             st.caption('Kurzfrist bis 2 % und 1 ATR Abstand, Swing bis 5 % und 2 ATR. ATR misst die übliche Tagesspanne inklusive Kurslücken. Schwellen sind experimentell.')
             st.write('Signalbeschleunigung ab 6 zusätzlichen Live-Score-Punkten gegenüber dem letzten erfassten Stand der vorigen fünf Tageskerzen bei besserer Kursdynamik. Bärenfalle bei Rückeroberung des vorherigen 20-Tage-Tiefs mit starkem Schluss. Relative Stärke vergleicht 15 Tagesintervalle mit dem Index. Ausbruchsvorbereitung prüft engere Spannen und höhere Tiefs am 20-Tage-Hoch. Erster Rücksetzer prüft einen Volumenimpuls, leiseren Rücklauf und frische Erholung.')
-        st.markdown('**Erfolgskontrolle**')
-        st.caption('Automatisch ab dem ersten neuen Scan je Watchliste, Stil und Horizont. Je Aktie, Setup und Tagesbasis zählt der erste Hinweis. Wiederholungen an Folgetagen können sich überschneiden. Bis zu 3.000 Hinweise.')
-        if not book['events']:
-            st.info('Noch keine Hinweise protokolliert.')
-            return
-        n=st.selectbox('Handelstage nach dem Hinweis',DAYS,index=2,key='dq_n')
-        cost=st.number_input('Modellkosten insgesamt in Basispunkten',min_value=0,value=10,key='dq_cost')
-        grouped,detail=report(book,n,cost)
-        st.dataframe(pd.DataFrame(grouped).round(2),hide_index=True)
-        st.caption('Ab Hinweis zählt der ursprüngliche Tagesschluss. Ab Eröffnung zählt die erste Eröffnung nach einem bestätigenden Schluss über der Prüfmarke. Ein früherer Schluss unter der Strukturgrenze verwirft den Hinweis. Beide Vergleiche enden am gewählten Folgetag ab Hinweis und berücksichtigen die Modellkosten. Ohne Folgeeröffnung bleibt der zweite Wert offen. Keine Stopps oder Zielverkäufe simuliert.')
-        if st.checkbox('Einzelergebnisse anzeigen',key='dq_details'):
-            table=pd.DataFrame(detail)
-            st.dataframe(table.round(4),hide_index=True)
-            st.download_button('Ergebnisse als CSV',table.to_csv(index=False).encode('utf-8-sig'),file_name='CHSM_Chancen.csv',key='dq_export')
+        render_outcomes(st, book, 'dq', 'Watchliste, Stil und Horizont')
+
+
+def render_outcomes(st, book, prefix, scope_label):
+    st.markdown('**Erfolgskontrolle**')
+    st.caption(f'Automatisch ab dem ersten neuen Scan je {scope_label}. Je Aktie, Setup und Tagesbasis zählt der erste Hinweis. Wiederholungen an Folgetagen können sich überschneiden. Bis zu 3.000 Hinweise.')
+    if not book['events']:
+        st.info('Noch keine Hinweise protokolliert.')
+        return
+    n=st.selectbox('Handelstage nach dem Hinweis',DAYS,index=2,key=prefix+'_n')
+    cost=st.number_input('Modellkosten insgesamt in Basispunkten',min_value=0,value=10,key=prefix+'_cost')
+    grouped,detail=report(book,n,cost)
+    st.dataframe(pd.DataFrame(grouped).round(2),hide_index=True)
+    st.caption('Ab Hinweis zählt der ursprüngliche Tagesschluss. Ab Eröffnung zählt die erste Eröffnung nach einem bestätigenden Schluss über der Prüfmarke. Ein früherer Schluss unter der Strukturgrenze verwirft den Hinweis. Beide Vergleiche enden am gewählten Folgetag ab Hinweis und berücksichtigen die Modellkosten. Ohne Folgeeröffnung bleibt der zweite Wert offen. Keine Stopps oder Zielverkäufe simuliert.')
+    if st.checkbox('Einzelergebnisse anzeigen',key=prefix+'_details'):
+        table=pd.DataFrame(detail)
+        st.dataframe(table.round(4),hide_index=True)
+        st.download_button('Ergebnisse als CSV',table.to_csv(index=False).encode('utf-8-sig'),file_name='CHSM_Chancen.csv',key=prefix+'_export')

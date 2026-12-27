@@ -77,11 +77,13 @@ def extra_rules(o,h,l,c,v,dates,tr,add):
             (', Volumen sinkt' if dry else ', ohne Volumenbestätigung'),2 if dry else 1,2)
 
 
+GROUPS = ('Dynamik','Umkehr','Index','Struktur','Struktur',
+              'Umkehr','Volumen','Dynamik','Struktur')
+
+
 def combine(signals, names, add):
     # Related rules cannot vote twice. Prefer nearby, short-eligible evidence.
-    groups = ('Dynamik','Umkehr','Index','Struktur','Struktur',
-              'Umkehr','Volumen','Dynamik','Struktur')
-    family = dict(zip(names,groups))
+    family = dict(zip(names,GROUPS))
     best = {}
     for hit in sorted(signals,key=lambda h:(-h['short'],-h['swing'],h['dist'])):
         best.setdefault(family[hit['kind']],hit)

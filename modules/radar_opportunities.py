@@ -2,6 +2,7 @@
 from copy import deepcopy
 import pandas as pd
 from . import opportunities as op
+from . import radar_weighting as weights
 from .chart_patterns import build_chart_patterns
 
 PROFILES = {'Klassisch': None, 'Kurzfrist': 'short', 'Swing': 'swing'}
@@ -13,10 +14,7 @@ def scope(universe, style, digest):
 
 
 def priority(light, profile):
-    field = PROFILES[profile]
-    pairs = [(-hit[field], hit['dist']) for hit in light.get('signals', [])
-             if field and hit[field]]
-    return (*min(pairs, default=(0, 0)), -light['light_score'], light['ticker'])
+    return weights.key(light, PROFILES[profile])
 
 
 class LightScan:
@@ -89,16 +87,20 @@ class LightScan:
                 light['signal_notes'] = [str(exc)[:180]]
             except Exception:
                 light['signal_notes'] = ['Signalprüfung nicht verfügbar']
+        for light in lights:
+            light['weights'] = {field:weights.assess(light,field) for field in weights.FIELDS.values()}
+        self.lights = lights
         self.asof = now
         return sorted(lights, key=lambda item: priority(item, profile))
 
-    def commit(self):
+    def commit(self, limit):
         if not self.key:
             return False
         try:
             key, book = op.read(self.storage, self.identity, True)
             if key != self.key or book != self.book:
                 return False
+            weights.update(self.book, self.lights, self.rows, limit, self.asof)
             op.record(self.book, self.rows.values(), self.asof)
             return bool(self.storage.save_namespace(key, self.book) and not self.storage.degraded)
         except Exception:
@@ -117,14 +119,26 @@ def tables(payload, now, fresh):
             current = False
         state = ('nicht prüfbar' if not light['signal_checked'] else
                  'aktuell' if current else 'historisch')
-        checks.append({'Ticker': t, 'Basis': day, 'Stand': state,
+        priorities = {}
+        for horizon,field in weights.FIELDS.items():
+            w = light.get('weights',{}).get(field)
+            if w:
+                priorities['Priorität '+horizon] = weights.label(w) if current and light['signal_checked'] else '–'
+        checks.append({'Ticker': t, **priorities, 'Basis': day, 'Stand': state,
                        'Light-Score (Schluss)': light.get('signal_score'),
                        'Details': ' · '.join(light['signal_notes']) or 'Geprüft'})
+        for horizon,field in weights.FIELDS.items():
+            w = light.get('weights',{}).get(field)
+            if w and w['count']:
+                checks[-1].update({horizon+' Gruppen':', '.join(w['groups']),
+                                   horizon+' Abstand %':round(w['distance'],3),
+                                   horizon+' Spielraum %':round(w['room'],3) if w['room'] is not None else None,
+                                   horizon+' CRV':round(w['rr'],3) if w['rr'] is not None else None})
         full = results.get(t)
         status = ('Nur Vorscan' if t not in selected else 'Fehlgeschlagen' if not full
                   else 'Gesperrt' if full.get('gates') else full.get('status') or 'Geprüft')
         for h in light['signals']:
-            hits.append({'Light-Rang': rank, 'Ticker': t, 'Setup': h['kind'],
+            hits.append({'Light-Rang': rank, 'Ticker': t, **priorities, 'Setup': h['kind'],
                          'Kurzfrist': op.LIGHT[h['short']] if current else '–',
                          'Swing': op.LIGHT[h['swing']] if current else '–',
                          'Abstand %': h['dist'], 'Prüfmarke': h['level'],
@@ -138,6 +152,7 @@ def render(st, storage, payload, now, fresh):
     hits, checks = tables(payload, now, fresh)
     with st.expander(f"Kurzfrist- & Swing-Chancen · Radar-Light · {len(hits)} Hinweise", expanded=True):
         st.caption(f"Vorauswahl {payload['light_profile']} · {sum(c['Stand']=='aktuell' for c in checks)} von {len(checks)} Vorscan-Werten aktuell prüfbar. 🟢 zuerst prüfen · 🟡 beobachten · ⚪ außerhalb des Zeithorizonts. Historische Hinweise ohne Ampel.")
+        st.caption('Priorität je Aktie · Zahl der unterschiedlichen Signalarten im jeweiligen Zeitraum. 🟣 ab vier, 🟢 ab drei oder bei zwei mit Grün, 🟡 sonstige Hinweise. Einzelampeln gelten für das jeweilige Setup. Der Filter ändert die Vorauswahl nicht.')
         if hits:
             horizon = st.radio('Hinweise filtern · ohne neuen Scan', ['Alle', 'Kurzfrist', 'Swing'],
                                horizontal=True, key='dr_filter')
@@ -153,6 +168,7 @@ def render(st, storage, payload, now, fresh):
         st.caption('Experimentell · Kurzfrist bis 2 % und eine durchschnittliche Tagesspanne (ATR14) zur Prüfmarke, Swing bis 5 % und zwei ATR. Signalbeschleunigung vergleicht den Radar-Light-Score abgeschlossener Tage. Relative Stärke benötigt bereits zwischengespeicherte Indexdaten.')
         if st.checkbox('Datenprüfung für Radar-Light', key='dr_checks'):
             st.write(op.ds.HELP)
+            st.caption('Bei Gleichstand zählen mehr Gruppen, mehr grüne Gruppen, geringerer Abstand, höheres belegtes CRV, größerer Spielraum und Light-Score. Für die Gruppe gelten die höchste Prüfmarke und die tiefste Strukturgrenze. Fehlende Widerstände bleiben offen.')
             st.dataframe(pd.DataFrame(checks), hide_index=True)
         if not payload.get('signals_saved'):
             st.warning('Dieser Scan wurde nicht sicher im Chancenprotokoll gespeichert.')
@@ -162,3 +178,4 @@ def render(st, storage, payload, now, fresh):
             st.warning('Erfolgskontrolle derzeit nicht lesbar.')
             return
         op.render_outcomes(st, book, 'dr', 'Radar-Liste und Suchprofil über alle drei Vorauswahlmodi')
+        weights.render(st,book,payload['light_profile'])

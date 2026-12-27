@@ -175,7 +175,13 @@ def inspect_row(row,book,now):
     return bars,score,signals,notes
 
 
-def follow(event,bars,market):
+@lru_cache(maxsize=8192)
+def _session_gap(day,date,market):
+    # All tickers at one exchange share the same daily boundaries.
+    return (date-day).days>10 or any(bounds(x.date(),market) for x in pd.date_range(day,date,inclusive='neither'))
+
+
+def follow(event,bars,market,*,price_only=False):
     """Measure close-to-close observations. A touch alone never confirms."""
     if '20' in event['results']:return
     start=next((i for i,b in enumerate(bars) if b['date']==event['day']),None)
@@ -190,7 +196,7 @@ def follow(event,bars,market):
     results={}
     for n,b in enumerate(future,1):
         date=pd.Timestamp(b['date']).date()
-        if (date-day).days>10 or any(bounds(x.date(),market) for x in pd.date_range(day,date,inclusive='neither')):
+        if _session_gap(day,date,market):
             event['error']='Lücke in den Folgedaten'
             return
         hours=bounds(date,market)
@@ -198,6 +204,10 @@ def follow(event,bars,market):
             event['error']='Folgeschluss nicht nach Erfassung'
             return
         day=date
+        if price_only:
+            if n in DAYS:
+                results[str(n)]=100*(b['close']/event['close']-1)
+            continue
         if status=='Bestätigt' and entry is None:
             entry=num(b.get('open'))
         if status=='Offen':
@@ -360,9 +370,11 @@ def render_outcomes(st, book, prefix, scope_label):
     st.caption(f'Automatisch ab dem ersten neuen Scan je {scope_label}. Je Aktie, Setup und Tagesbasis zählt der erste Hinweis. Wiederholungen an Folgetagen können sich überschneiden. Bis zu 3.000 Hinweise.')
     if not book['events']:
         st.info('Noch keine Hinweise protokolliert.')
-        return
+        if not book.get('light_weight_dt'):
+            return
     n=st.selectbox('Handelstage nach dem Hinweis',DAYS,index=2,key=prefix+'_n')
     cost=st.number_input('Modellkosten insgesamt in Basispunkten',min_value=0,value=10,key=prefix+'_cost')
+    if not book['events']:return
     grouped,detail=report(book,n,cost)
     st.dataframe(pd.DataFrame(grouped).round(2),hide_index=True)
     combinations=sorted({r['Kombination'] for r in detail if r['Kombination']})

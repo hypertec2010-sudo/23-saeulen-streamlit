@@ -790,7 +790,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
     full["preselection"] = ranked_light
     full["provider_strategy"] = "radar-light -> full-analysis"
     full["light_profile"] = profile
-    full["signals_saved"] = bool(full.get("rows") and snapshot_valid(full) and opportunities.commit())
+    full["signals_saved"] = bool(full.get("rows") and snapshot_valid(full) and opportunities.commit(len(selected)))
     return full
 
 

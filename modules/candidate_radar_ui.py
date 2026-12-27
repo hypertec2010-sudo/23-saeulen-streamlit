@@ -170,7 +170,7 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
     profile = "Klassisch"
     if style != "Chartmuster":
         profile = _select(st, "Radar-Light · Vorauswahl", ["Klassisch", "Kurzfrist", "Swing"], "radar_dr_profile", "Klassisch")
-        st.caption("Klassisch sortiert nach Light-Score. Kurzfrist und Swing bevorzugen passende Signale, zuerst nach Ampel, dann nach Nähe zur Prüfmarke. Freie Plätze gehen an die nächsten Light-Scores. Die Vollanalyse behält ihre eigene Reihenfolge.")
+        st.caption("Klassisch sortiert nach Light-Score. Kurzfrist und Swing bevorzugen mehrere verschiedene Signalarten auf aktueller Tagesbasis. Vier oder mehr haben höchste Priorität, gefolgt von drei und zwei mit mindestens einem grünen Hinweis. Freie Plätze gehen an die nächsten Light-Scores. Die Vollanalyse behält ihre eigene Reihenfolge.")
     key = radar.request_key(universe, style, entries, model_version, profile)
     owner = radar.text(getattr(storage, "user_id", None), "no-user")
     session_key = "radar_v3021_result_" + owner + "_" + key

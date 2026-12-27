@@ -221,6 +221,9 @@ def follow(event,bars,market,*,price_only=False):
 
 
 def record(book,rows,now):
+    from . import live_priorities as live
+    history=book.get(live.KEY)
+    prior=live.pending(history) if history is not None else {}
     by_ticker={}
     for event in book['events'].values():
         if '20' not in event['results']:
@@ -230,6 +233,8 @@ def record(book,rows,now):
             t=row['Ticker']
             bars,score,hits,_=inspect_row(row,book,now)
             day=bars[-1]['date']
+            if history is not None:
+                live.observe(history,prior,row,bars,score,hits,now)
             past=book['scores'].setdefault(t,{})
             if score is not None:past[day]=score
             book['scores'][t]={d:past[d] for d in sorted(past)[-8:]}
@@ -242,6 +247,7 @@ def record(book,rows,now):
                     close=bars[-1]['close'],lamp=str(row.get('Ampel','–')),results={}))
         except (ValueError,TypeError,KeyError,IndexError,OverflowError):
             continue
+    if history is not None:live.trim(history)
     events=book['events']
     if len(events)>3000:
         book['events']=dict(sorted(events.items(),key=lambda item:item[1]['seen'])[-3000:])
@@ -260,11 +266,14 @@ def read(storage,scope,refresh=False):
     return key,book
 
 
-def capture(st,storage,scope,frame,selected=None):
+def capture(st,storage,scope,frame,selected=None,errors=None):
     if not isinstance(frame,pd.DataFrame) or frame.empty:return
     try:
         key,book=read(storage,scope,True)
-        rows=frame.to_dict('records')
+        from . import live_priorities as live
+        book.setdefault(live.KEY,{})
+        failed=failed_tickers(errors)
+        rows=[r for r in frame.to_dict('records') if str(r['Ticker']).strip().upper() not in failed]
         if selected is not None:rows=[r for r in rows if r['Ticker'] in selected]
         record(book,rows,pd.Timestamp.now(tz='UTC'))
         if not storage.save_namespace(key,book) or storage.degraded:raise ValueError('Speichern fehlgeschlagen')
@@ -314,8 +323,14 @@ def highlight_combinations(st, rows):
             st.write(r['Ticker']+' · '+r['Grund'])
 
 
+def failed_tickers(errors):
+    return set(errors['Ticker'].astype(str).str.strip().str.upper()) if isinstance(errors,pd.DataFrame) and 'Ticker' in errors else set()
+
+
 def render(st,storage,scope,frame,errors=None):
-    failed=set(errors['Ticker'].astype(str).str.strip().str.upper()) if isinstance(errors,pd.DataFrame) and 'Ticker' in errors else set()
+    from . import live_priorities as live
+    failed=failed_tickers(errors)
+    ratings={}
     now=pd.Timestamp.now(tz='UTC')
     try:
         _,book=read(storage,scope)
@@ -326,10 +341,14 @@ def render(st,storage,scope,frame,errors=None):
     checks=[{'Ticker':t,'Tagesbasis':'–','Befund':'Letzte Aktualisierung fehlgeschlagen'} for t in sorted(failed)]
     for row in frame.to_dict('records'):
         t=row.get('Ticker','–')
-        if t in failed:continue
+        if str(t).strip().upper() in failed:continue
         try:
-            bars,_,hits,notes=inspect_row(row,book,now)
-            checks.append({'Ticker':t,'Tagesbasis':bars[-1]['date'],'Befund':' · '.join(notes) or
+            bars,score,hits,notes=inspect_row(row,book,now)
+            rating=live.assess(t,score,hits)
+            ratings[str(t).strip().upper()]=rating
+            groups={horizon+' · Gruppen':', '.join(rating['weights'][field]['groups']) or 'Keine'
+                    for horizon,field in live.weights.FIELDS.items()}
+            checks.append({'Ticker':t,'Tagesbasis':bars[-1]['date'],**groups,'Befund':' · '.join(notes) or
                 ('Keine offenen Prüfpunkte' if hits else 'Kein nahes Setup')})
             for hit in hits:
                 entries.append({'Ticker':t,'Setup':hit['kind'],'Kurzfrist':LIGHT[hit['short']],
@@ -363,6 +382,9 @@ def render(st,storage,scope,frame,errors=None):
             st.write(ds.HELP)
             st.write('Signalbeschleunigung ab 6 zusätzlichen Live-Score-Punkten gegenüber dem letzten erfassten Stand der vorigen fünf Tageskerzen bei besserer Kursdynamik. Bärenfalle bei Rückeroberung des vorherigen 20-Tage-Tiefs mit starkem Schluss. Relative Stärke vergleicht 15 Tagesintervalle mit dem Index. Ausbruchsvorbereitung prüft engere Spannen und höhere Tiefs am 20-Tage-Hoch. Erster Rücksetzer prüft einen Volumenimpuls, leiseren Rücklauf und frische Erholung.')
         render_outcomes(st, book, 'dq', 'Watchliste, Stil und Horizont')
+        if not book.get(live.KEY):
+            st.caption('Die Erfolgskontrolle nach Live-Priorität beginnt mit dem ersten neuen Scan mit prüfbaren Tagesdaten.')
+    return ratings
 
 
 def render_outcomes(st, book, prefix, scope_label):
@@ -370,10 +392,13 @@ def render_outcomes(st, book, prefix, scope_label):
     st.caption(f'Automatisch ab dem ersten neuen Scan je {scope_label}. Je Aktie, Setup und Tagesbasis zählt der erste Hinweis. Wiederholungen an Folgetagen können sich überschneiden. Bis zu 3.000 Hinweise.')
     if not book['events']:
         st.info('Noch keine Hinweise protokolliert.')
-        if not book.get('light_weight_dt'):
+        if not book.get('light_weight_dt') and not book.get('live_weight_du'):
             return
     n=st.selectbox('Handelstage nach dem Hinweis',DAYS,index=2,key=prefix+'_n')
     cost=st.number_input('Modellkosten insgesamt in Basispunkten',min_value=0,value=10,key=prefix+'_cost')
+    if prefix=='dq' and book.get('live_weight_du'):
+        from .live_priorities import outcomes
+        outcomes(st,book['live_weight_du'],n,cost)
     if not book['events']:return
     grouped,detail=report(book,n,cost)
     st.dataframe(pd.DataFrame(grouped).round(2),hide_index=True)

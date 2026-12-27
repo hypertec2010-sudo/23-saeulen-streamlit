@@ -1,0 +1,20 @@
+CHSM v30.21du · Kurzfrist- und Swing-Prioritäten im Live-Screener
+
+Installation auf v30.21dt
+App beenden und bisherigen Projektordner sichern. ZIP entpacken. VERSION.txt und legacy_app.py im Projektordner ersetzen. Die enthaltenen Dateien in modules und tests einzeln ergänzen bzw. ersetzen. Übrige Dateien und eigene Daten behalten. Die Datei modules/radar_weighting.py aus v30.21dt wird benötigt. App wie bisher neu starten. Keine neuen Python-Pakete.
+
+Anzeige
+Im Live-Screener stehen Kurzfrist und Swing neben dem Ticker sowie in den mobilen Karten. Die Hauptampel und die bisherige Handlungspriorität bleiben unabhängig. Die Zahl bezeichnet unterschiedliche Signalgruppen. Die Gruppen je Aktie stehen unter „Kurzfrist- & Swing-Chancen“ in „Datenprüfung und Regeln anzeigen“.
+Sehr hoch ab vier Gruppen, hoch bei drei, erhöht bei zwei mit mindestens einem grünen Einzelhinweis. Ein grüner Einzelhinweis entspricht Normal. Eine oder zwei ausschließlich gelbe Gruppen entsprechen Beobachten. Null bedeutet prüfbare Daten ohne passendes Signal. Ein Strich bedeutet fehlende, veraltete oder nicht prüfbare Daten, auch nach einem fehlgeschlagenen Einzelabruf.
+Gezählt werden Dynamik, Umkehr, relative Stärke zum Index, Struktur und Volumen. Mehrere verwandte Hinweise ergeben nur eine Stimme. Eine Signalkombination wird nicht nochmals gezählt. Wie im Radar werden beide Horizonte getrennt gewichtet. Die Signalbeschleunigung verwendet hier den Live-Score. Die Ergebnisse können wegen anderer Scores, Kursstände oder Indexdaten vom Radar abweichen.
+
+Sortieren und filtern
+„Priorität sortieren“ sortiert auf Wunsch nach Kurzfrist oder Swing, höchste Stufe zuerst. Bei Gleichstand folgen Zahl der Gruppen, Zahl der grünen Gruppen, Nähe zur Prüfmarke, belegtes Modell-CRV, verbleibender Spielraum und Live-Score. Die bisherige Reihenfolge bleibt voreingestellt. Für die fachliche Sortierung die Auswahl über der Tabelle verwenden. Ein Klick auf eine Textspalte sortiert nur nach dem angezeigten Text.
+Beispiel für frühe Chancen trotz roter Hauptampel
+„Nur grün/gelb“ ausschalten. Den bisherigen Screener-Filter auf Alle belassen. „Kurzfrist zuerst“ und bei Kurzfrist „Ab Erhöht“ wählen. Swing auf Alle belassen. Beide Prioritätsfilter sind kombinierbar und gelten gleichzeitig. Beim Umsortieren bleiben Häkchen dem Ticker zugeordnet. Ausgefilterte Zeilen werden aus der Auswahl für Re-Scan und Verschieben entfernt.
+
+Erfolgskontrolle
+Einmal regulär scannen. In „Kurzfrist- & Swing-Chancen“ unter „Erfolgskontrolle“ die Option „Erfolgskontrolle nach Live-Priorität anzeigen“ aktivieren. Zeitraum, Modellkosten und gewünschten Zeithorizont wählen. Einzelergebnisse lassen sich als CSV herunterladen.
+Pro Benutzer, Watchliste, Stil und eingestelltem Live-Horizont wird der erste prüfbare Stand je Aktie und Handelstag festgehalten. Ein Tag mit mehreren Hinweisen zählt je Horizont nur einmal. Die Vergleichsgruppe ohne Hinweise ist eingeschlossen. Die Haupttabelle zeigt nach einem erneuten Scan jeweils die aktuelle Bewertung. Das Protokoll behält für diesen Tag die erste. Selektive Scans aktualisieren nur erfolgreich geprüfte Aktien. Das bloße Anzeigen, Filtern oder Sortieren erzeugt keine Beobachtung. Bestehende Einzelhinweise und Radar-Auswertungen bleiben erhalten.
+Spätere Scans ergänzen Kursänderungen nach 1, 3, 5, 10 und 20 Handelstagen ab dem ursprünglichen Schlusskurs abzüglich Modellkosten. Der Verlauf umfasst bis zu 12.000 Beobachtungen. Die ältesten Tage werden vollständig entfernt. Fehlende Folgekurse bleiben offen. Die Ergebnisse beschreiben Kursverläufe, keine ausgeführten Trades oder gesicherten Gewinnwahrscheinlichkeiten.
+Das Update verwendet bereits vorhandene Daten. Keine zusätzlichen Yahoo-Anfragen. Manuelle Scans und bestehende automatische Aktualisierungen laufen wie bisher. Die Tests liefen offline.

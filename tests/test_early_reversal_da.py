@@ -177,7 +177,16 @@ def test_actual_shared_analysis_path_and_display_wiring(monkeypatch):
     assert 'early_candidates(_desktop_live_display_v304a)' in source
     assert '_early_label_da = html.escape' in source and '{_early_label_da}</div>' in source
     monitor=(root/'modules/live_monitor.py').read_text()
-    assert '"__early_reversal"}' in monitor and 'enriched = attach_early_fields(enriched)' in monitor
+    # Both pieces of evidence must survive cleanup, regardless of set order.
+    import ast
+    assert any(isinstance(node, ast.Compare) and isinstance(node.ops[0], ast.NotIn)
+               and ast.unparse(node.left) == 'str(c)'
+               and isinstance(node.comparators[0], ast.Set)
+               and {'__early_reversal', '__opportunity_dq'} <= {
+                   element.value for element in node.comparators[0].elts
+                   if isinstance(element, ast.Constant)}
+               for node in ast.walk(ast.parse(monitor)))
+    assert 'enriched = attach_early_fields(enriched)' in monitor
 
 
 def test_screener_detail_ui_explains_independent_lamp_and_next_check():

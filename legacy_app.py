@@ -21169,7 +21169,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                 st.session_state["v246_live_monitor_cache"] = _live_cache_payload_v287b
                                 live_cache_v246 = _live_cache_payload_v287b
                                 from modules.opportunities import capture as _capture_dq
-                                _capture_dq(st, _storage_v280, (selected_watchlist_name, monitor_style, live_monitor_horizon), _working_live_df_v287b)
+                                _capture_dq(st, _storage_v280, (selected_watchlist_name, monitor_style, live_monitor_horizon), _working_live_df_v287b, errors=_working_errors_v287b)
                                 try:
                                     _snapshot_saved_v287b = _live_screener_snapshot.save_snapshot(
                                         _storage_v280,
@@ -21435,9 +21435,10 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                         _render_pie_without_scan_dh(st, pd.DataFrame(), storage=_storage_v280, watchlist=selected_watchlist_name, fx_resolver=_v303i_resolve_auto_fx)
 
 
+                    _live_priorities_du = {}
                     if _live_view_v3021l == "📡 Live-Screener" and not _decision_queue_source_v309.empty:
                         from modules.opportunities import render as _render_dq
-                        _render_dq(st, _storage_v280, (selected_watchlist_name, monitor_style, live_monitor_horizon), _decision_queue_source_v309, _live_errors_df)
+                        _live_priorities_du = _render_dq(st, _storage_v280, (selected_watchlist_name, monitor_style, live_monitor_horizon), _decision_queue_source_v309, _live_errors_df)
 
                     # v30.6: persist one provider-free tactical snapshot per Berlin day
                     # only from an already completed Atomic full scan. The module dedupes
@@ -21985,6 +21986,9 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                     if _col in live_display_df.columns:
                                         live_display_df[_col] = live_display_df[_col].apply(lambda x, m=_max: _v243_clip_cell(x, m))
 
+                                from modules.live_priorities import controls as _priority_controls_du
+                                live_display_df = _priority_controls_du(st, live_display_df, _live_priorities_du, only_active)
+
                                 if mobile_mode_v2842:
                                     st.markdown(
                                         """
@@ -22104,6 +22108,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                                 <div class="v304a-trader-wide"><span class="v2842-mobile-label">Trader-Modus · Chop</span><span class="v304a-trader-value">{_trader_mode_v304} · {_chop_v304b}</span></div>
                                               </div>
                                               <div class="v2842-mobile-grid">
+                                                <div><span class="v2842-mobile-label">Kurzfrist</span>{html.escape(str(_mobile_row_v2842.get("Kurzfrist", "–")))}</div>
+                                                <div><span class="v2842-mobile-label">Swing</span>{html.escape(str(_mobile_row_v2842.get("Swing", "–")))}</div>
                                                 <div><span class="v2842-mobile-label">Frühe Drehung</span>{_early_label_da}</div>
                                                 <div><span class="v2842-mobile-label">Früh-Grund</span>{_early_reason_da}</div>
                                                 <div><span class="v2842-mobile-label">Kurs</span>{_price_v2842}</div>
@@ -22307,7 +22313,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                     # fields out of the visible screener. Keep the operative data
                                     # untouched and expose the four user-facing CRV fields here.
                                     _compact_cols_v3021l = [
-                                        "Ampel", "Ticker", "Name", "Frühe Drehung", "Früh-Grund", "Umfeldrisiko", "Umfeld-Grund", ("Setup-Stärke" if "Setup-Stärke" in _desktop_live_display_v304a.columns else "Live-Score"), "Priorität",
+                                        "Ampel", "Ticker", "Kurzfrist", "Swing", "Name", "Frühe Drehung", "Früh-Grund", "Umfeldrisiko", "Umfeld-Grund", ("Setup-Stärke" if "Setup-Stärke" in _desktop_live_display_v304a.columns else "Live-Score"), "Priorität",
                                         "Decision-Confidence", "Kurs", "Support-Kurz", "Chartmuster-Kurz", "Fokus-Zone", "Fokus-Lesart", "Volatilität",
                                         "Chartsetup", "Chartsetup-Phase", "Analyse-Stop", "CRV jetzt", "CRV Entry", "CRV-Einordnung", "Freiraum", "CRV-Ziel",
                                         "Entry-Abstand", "Plan-Status", "Kerntrigger", "Status", "Harvest-Ampel",
@@ -22407,6 +22413,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         height=min(520, 42 * len(_desktop_rescan_editor_v3021e) + 55),
                                         disabled=[c for c in _desktop_rescan_editor_v3021e.columns if c != "🔄"],
                                         column_config={
+                                            "Kurzfrist": st.column_config.TextColumn("Kurzfrist", help="Priorität und Anzahl unterschiedlicher Signalgruppen bis 2 % und 1 ATR Abstand. Zum Sortieren die Auswahl oberhalb der Tabelle nutzen."),
+                                            "Swing": st.column_config.TextColumn("Swing", help="Priorität und Anzahl unterschiedlicher Signalgruppen bis 5 % und 2 ATR Abstand."),
                                             "Frühe Drehung": st.column_config.TextColumn("Frühe Drehung", help="Unabhängige Tages-Frühindikation nach Schwäche. Grün bedeutet mehrere frühe Signale, keine Kauf- oder Trendwechselfreigabe."),
                                             "Früh-Grund": st.column_config.TextColumn("Früh-Grund", help="Kurs, Momentum, Volumen und Umkehrmuster zählen jeweils nur einmal. Keine Voraussetzung einer steigenden MA50."),
                                             "Setup-Stärke": st.column_config.TextColumn(

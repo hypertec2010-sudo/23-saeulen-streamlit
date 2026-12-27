@@ -143,6 +143,7 @@ def render(st, storage, payload, now, fresh):
                                horizontal=True, key='dr_filter')
             visible = [h for h in hits if horizon == 'Alle' or h[horizon] in ('🟢', '🟡')]
             if visible:
+                op.highlight_combinations(st,visible)
                 st.dataframe(pd.DataFrame(visible).round(4), hide_index=True)
             else:
                 st.info('Keine aktuellen Hinweise für diesen Zeitraum.')
@@ -151,6 +152,7 @@ def render(st, storage, payload, now, fresh):
             st.info('Keine Hinweise im Vorscan. Fehlende Vergleichsdaten stehen in der Datenprüfung.')
         st.caption('Experimentell · Kurzfrist bis 2 % und eine durchschnittliche Tagesspanne (ATR14) zur Prüfmarke, Swing bis 5 % und zwei ATR. Signalbeschleunigung vergleicht den Radar-Light-Score abgeschlossener Tage. Relative Stärke benötigt bereits zwischengespeicherte Indexdaten.')
         if st.checkbox('Datenprüfung für Radar-Light', key='dr_checks'):
+            st.write(op.ds.HELP)
             st.dataframe(pd.DataFrame(checks), hide_index=True)
         if not payload.get('signals_saved'):
             st.warning('Dieser Scan wurde nicht sicher im Chancenprotokoll gespeichert.')

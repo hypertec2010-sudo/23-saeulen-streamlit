@@ -7,10 +7,11 @@ import pandas as pd
 from modules.chart_markets import market_for, daily_frame, completed_day, calendar
 from modules.trade_watch import session_bounds
 from modules.chart_patterns import POLICY
+from . import opportunity_rules_ds as ds
 
 KEY='__opportunity_dq'
 DAYS=(1,3,5,10,20)
-NAMES=('Signalbeschleunigung','Bärenfalle','Relative Stärke','Ausbruchsvorbereitung','Erster Rücksetzer')
+NAMES=('Signalbeschleunigung','Bärenfalle','Relative Stärke','Ausbruchsvorbereitung','Erster Rücksetzer') + ds.EXTRA
 LIGHT=['⚪','🟡','🟢']
 
 
@@ -154,6 +155,8 @@ def detect(bars,extra,previous,score):
                     and min(l[i+1:])<=line+atr and mean(v[i+1:-1])<.8*v[i]):
                 add(4,h[-1],min(l[i+1:]),f'Ausbruch am {dates[i]}, erster ruhiger Rücklauf an {line:.2f} hält',1,2)
             break
+    ds.extra_rules(o,h,l,c,v,dates,tr,add)
+    ds.combine(signals,NAMES,add)
     return signals,notes
 
 
@@ -264,6 +267,7 @@ def report(book,n,cost):
     for e in sorted(book['events'].values(),key=lambda e:e['seen'],reverse=True):
         result=e['results'].get(str(n))
         detail.append({'Ticker':e['ticker'],'Basis':e['day'],'Setup':e['kind'],'Hauptampel':e['lamp'],
+            'Kombination':' + '.join(e.get('components',[])),
             'Prüfmarke':e['level'],'Strukturgrenze':e['floor'],
             'Status':result['status'] if result else e.get('error','Noch keine Folgedaten'),
             'Eröffnung nach Bestätigung':result.get('entry') if result else None,
@@ -271,21 +275,33 @@ def report(book,n,cost):
             'Kursänderung %':result['change'] if result else None,
             'Nach Modellkosten %':result['change']-cost/100 if result else None,
             'Tief ggü. Basis %':result['adverse'] if result else None})
+    return summarize(detail,'Setup',NAMES),detail
+
+
+def summarize(detail,field,labels):
     grouped=[]
-    for name in NAMES:
-        subset=[r for r in detail if r['Setup']==name]
+    for name in labels:
+        subset=[r for r in detail if r[field]==name]
         if not subset:continue
         ready=[r for r in subset if r['Kursänderung %'] is not None]
         net=[r['Nach Modellkosten %'] for r in ready]
         after=[r['Ab Eröffnung netto %'] for r in ready if r['Ab Eröffnung netto %'] is not None]
-        grouped.append({'Setup':name,'Erfasst':len(subset),'Auswertbar':len(net),
+        grouped.append({field:name,'Erfasst':len(subset),'Auswertbar':len(net),
             'Bestätigt':sum(r['Status']=='Bestätigt' for r in ready),
             'Ohne Bestätigung':sum(r['Status']!='Bestätigt' for r in ready),
             'Ab Eröffnung messbar':len(after),'Ab Eröffnung negativ':sum(x<0 for x in after),
             'Median ab Eröffnung %':median(after) if after else None,
             'Ab Hinweis positiv %':100*sum(x>0 for x in net)/len(net) if net else None,
             'Median ab Hinweis %':median(net) if net else None})
-    return grouped,detail
+    return grouped
+
+
+def highlight_combinations(st, rows):
+    combined=[r for r in rows if r['Setup']==ds.EXTRA[-1] and r.get('Stand','aktuell')=='aktuell']
+    if combined:
+        st.markdown(f"**Mehrere Signalarten bei {len(combined)} Aktien**")
+        for r in combined[:3]:
+            st.write(r['Ticker']+' · '+r['Grund'])
 
 
 def render(st,storage,scope,frame,errors=None):
@@ -321,6 +337,7 @@ def render(st,storage,scope,frame,errors=None):
             return max(LIGHT.index(r[k]) for k in (['Kurzfrist','Swing'] if profile=='Beide' else [profile]))
         shown.sort(key=lambda r:(-priority(r),r['Abstand %']))
         if shown:
+            highlight_combinations(st,shown)
             st.dataframe(pd.DataFrame(shown).round(4),hide_index=True)
             selected=st.selectbox('Hinweis im Detail',range(len(shown)),format_func=lambda i:shown[i]['Ticker']+' · '+shown[i]['Setup'],key='dq_item')
             r=shown[selected]
@@ -333,6 +350,7 @@ def render(st,storage,scope,frame,errors=None):
         if st.checkbox('Datenprüfung und Regeln anzeigen',key='dq_show'):
             st.dataframe(pd.DataFrame(checks),hide_index=True)
             st.caption('Kurzfrist bis 2 % und 1 ATR Abstand, Swing bis 5 % und 2 ATR. ATR misst die übliche Tagesspanne inklusive Kurslücken. Schwellen sind experimentell.')
+            st.write(ds.HELP)
             st.write('Signalbeschleunigung ab 6 zusätzlichen Live-Score-Punkten gegenüber dem letzten erfassten Stand der vorigen fünf Tageskerzen bei besserer Kursdynamik. Bärenfalle bei Rückeroberung des vorherigen 20-Tage-Tiefs mit starkem Schluss. Relative Stärke vergleicht 15 Tagesintervalle mit dem Index. Ausbruchsvorbereitung prüft engere Spannen und höhere Tiefs am 20-Tage-Hoch. Erster Rücksetzer prüft einen Volumenimpuls, leiseren Rücklauf und frische Erholung.')
         render_outcomes(st, book, 'dq', 'Watchliste, Stil und Horizont')
 
@@ -347,6 +365,10 @@ def render_outcomes(st, book, prefix, scope_label):
     cost=st.number_input('Modellkosten insgesamt in Basispunkten',min_value=0,value=10,key=prefix+'_cost')
     grouped,detail=report(book,n,cost)
     st.dataframe(pd.DataFrame(grouped).round(2),hide_index=True)
+    combinations=sorted({r['Kombination'] for r in detail if r['Kombination']})
+    if combinations:
+        st.caption('Kombinationen nach Bestandteilen. Die gleichen Hinweise stehen oben zusammengefasst. Einzelsignale und Kombinationen können dieselbe Kursbewegung erfassen.')
+        st.dataframe(pd.DataFrame(summarize(detail,'Kombination',combinations)).round(2),hide_index=True)
     st.caption('Ab Hinweis zählt der ursprüngliche Tagesschluss. Ab Eröffnung zählt die erste Eröffnung nach einem bestätigenden Schluss über der Prüfmarke. Ein früherer Schluss unter der Strukturgrenze verwirft den Hinweis. Beide Vergleiche enden am gewählten Folgetag ab Hinweis und berücksichtigen die Modellkosten. Ohne Folgeeröffnung bleibt der zweite Wert offen. Keine Stopps oder Zielverkäufe simuliert.')
     if st.checkbox('Einzelergebnisse anzeigen',key=prefix+'_details'):
         table=pd.DataFrame(detail)

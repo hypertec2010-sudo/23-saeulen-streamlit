@@ -293,19 +293,30 @@ def atr_stop_scenario(basis):
             'guard_stop':guard,'multiple':mult}
 
 
-def render_snapshot_calculator(st, row, *, currency='USD'):
+def render_snapshot_calculator(st, row, *, currency='USD', comparison=None):
     """Standard = exact scan basis; ATR/manual values are explicit scenarios."""
     basis=risk_basis_from_row(row)
     if basis is None:
         st.info('Für diesen Stand fehlt die gemeinsame Analyse-Risikobasis. Bitte den Wert oder die Watchlist neu scannen.')
         return
+    from . import risk_comparison as rc
+    plans=comparison['plans'] if comparison is not None else {}
+    if comparison is not None:
+        chart=row.get('__chart_patterns')
+        units={rc.unit(basis.get('currency')),rc.unit(currency)}
+        if plans and isinstance(chart,dict):units.add(rc.unit(chart.get('currency')))
+        if len(units-{''})>1:
+            st.warning('Abweichende Kurseinheiten. Bitte die Einheit der Analyse verwenden. Es erfolgt keine Umrechnung.')
+            return
     ticker=basis['ticker'];prefix='risk_bv::'+ticker+'::'+basis['fingerprint']
     revision_key=prefix+'::revision'
     if st.button('Auf Analysewerte zurücksetzen',key=prefix+'::reset'):
         st.session_state[revision_key]=int(st.session_state.get(revision_key,0))+1
         st.rerun()
     key=prefix+'::'+str(st.session_state.get(revision_key,0))
-    mode=st.selectbox('Berechnungsbasis',['Analysewerte (Standard)','ATR-Vergleich','Manuelles Szenario'],key=key+'::mode')
+    modes=['Analysewerte (Standard)',*plans,'ATR-Vergleich','Manuelles Szenario']
+    mode=st.selectbox('Berechnungsbasis',modes,key=key+'::mode')
+    experiment=plans.get(mode)
     manual=mode=='Manuelles Szenario';atr_mode=mode=='ATR-Vergleich'
     scenario=atr_stop_scenario(basis)
     selected_stop=scenario['stop'] if atr_mode else basis.get('stop')
@@ -320,7 +331,7 @@ def render_snapshot_calculator(st, row, *, currency='USD'):
     quote=_v230_safe_float((row or {}).get('Kurs'))
     if quote and abs(quote-basis['price'])>0.005:
         st.caption('Screenerkurs '+_v230_price_text(quote)+' · CRV-/Rechner-Referenz '+_v230_price_text(basis['price'])+'; keine Mischung der Kursbasen.')
-    if basis.get('stop_quality')!='confirmed':
+    if not experiment and basis.get('stop_quality')!='confirmed':
         st.info('Kein passender bestätigter Strukturstop für den aktuellen Trade. Analyse-Stop und CRV sind als Ersatz-/Näherungsszenario einzuordnen.')
     if atr_mode:
         st.info('ATR-Vergleich: separates Szenario. Analyse-Stop und technische Ampel bleiben unverändert.')
@@ -328,14 +339,23 @@ def render_snapshot_calculator(st, row, *, currency='USD'):
             st.caption(f"ATR-Schutz {scenario['multiple']:.1f}x · rohe ATR-Marke {_v230_price_text(scenario.get('guard_stop'))}; ein weiterer Analyse-Stop wird beibehalten.")
     elif manual:st.info('Manuelles Szenario: Entry, Stop und Ziel gelten nur für diese Rechnung.')
     c1,c2,c3=st.columns(3)
-    entry=c1.number_input('Geplanter Entry',min_value=0.0,value=float(basis.get('price') or 0),format='%.4f',step=.01,key=key+'::'+mode+'::entry',disabled=not manual)
-    stop=c2.number_input('Stop',min_value=0.0,value=float(selected_stop or 0),format='%.4f',step=.01,key=key+'::'+mode+'::stop',disabled=not manual)
-    target=c3.number_input('Ziel',min_value=0.0,value=float(basis.get('target') or 0),format='%.4f',step=.01,key=key+'::'+mode+'::target',disabled=not manual)
+    if experiment:
+        entry,stop,target=(experiment[k] for k in ('entry','stop','target'))
+        c1.metric('Prüfmarke',_v230_price_text(entry,4))
+        c2.metric('Strukturgrenze',_v230_price_text(stop,4))
+        c3.metric('Widerstand',_v230_price_text(target,4) if target is not None else 'Offen')
+    else:
+        entry=c1.number_input('Geplanter Entry',min_value=0.0,value=float(basis.get('price') or 0),format='%.4f',step=.01,key=key+'::'+mode+'::entry',disabled=not manual)
+        stop=c2.number_input('Stop',min_value=0.0,value=float(selected_stop or 0),format='%.4f',step=.01,key=key+'::'+mode+'::stop',disabled=not manual)
+        target=c3.number_input('Ziel',min_value=0.0,value=float(basis.get('target') or 0),format='%.4f',step=.01,key=key+'::'+mode+'::target',disabled=not manual)
     c1,c2,c3=st.columns(3)
     account=c1.number_input('Depotgröße',min_value=0.0,value=float(st.session_state.get('v230_account_size',50000)),step=1000.,key='risk_bv_account')
     risk=c2.number_input('Risiko pro Trade (%)',min_value=.01,max_value=10.0,value=float(st.session_state.get('v230_risk_pct',.5)),step=.05,key='risk_bv_risk')
     cap=c3.number_input('Maximaler Positionsanteil (%)',min_value=0.0,max_value=100.,value=float(st.session_state.get('v230_max_position_pct',12.)),step=1.,key='risk_bv_cap')
     st.session_state.update(v230_account_size=account,v230_risk_pct=risk,v230_max_position_pct=cap)
+    if comparison is not None:
+        rc.show(st,basis,comparison,account,risk,cap,currency)
+        st.markdown('**Einzelrechnung · '+mode+'**')
     if atr_mode and selected_stop is None:
         st.warning('ATR-Vergleich nicht verfügbar: belastbarer ATR fehlt.')
         return

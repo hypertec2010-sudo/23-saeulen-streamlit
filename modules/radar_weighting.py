@@ -13,13 +13,25 @@ def old_key(row, field):
     return (*min(pairs, default=(0, 0)), -row['light_score'], row['ticker'])
 
 
-def assess(row, field):
+def representatives(row, field):
     """One representative per group, specific to this horizon."""
     hits = [h for h in row.get('signals', []) if h[field] and h.get('kind') in FAMILY]
     best = {}
     for hit in sorted(hits, key=lambda x: (-x[field], x['dist'], x['kind'])):
         best.setdefault(FAMILY[hit['kind']], hit)
-    reps = list(best.values())
+    return list(best.values())
+
+
+def levels(reps):
+    level = max((h['level'] for h in reps), default=None)
+    floor = min((h['floor'] for h in reps), default=None)
+    target = min((h['target'] for h in reps if h.get('target') is not None
+                  and h['target'] > level), default=None)
+    return level, floor, target
+
+
+def assess(row, field):
+    reps = representatives(row, field)
     count = len(reps)
     green = sum(h[field] == 2 for h in reps)
     tier = (5 if count >= 4 else 4 if count == 3 else 3 if count == 2 and green
@@ -27,13 +39,10 @@ def assess(row, field):
     # Require room above the highest trigger. A lower intervening resistance
     # already reached by that trigger is not usable as a higher target.
     distance = max((h['dist'] for h in reps), default=0.)
-    level = max((h['level'] for h in reps), default=None)
-    floor = min((h['floor'] for h in reps), default=None)
-    target = min((h['target'] for h in reps if h.get('target') is not None
-                  and h['target'] > level), default=None)
+    level, floor, target = levels(reps)
     room = 100*(target/level-1) if target is not None else None
     rr = (target-level)/(level-floor) if target is not None and level>floor else None
-    return dict(count=count, tier=tier, green=green, groups=sorted(best),
+    return dict(count=count, tier=tier, green=green, groups=sorted(FAMILY[h["kind"]] for h in reps),
                 distance=distance, room=room, rr=rr)
 
 

@@ -24248,39 +24248,34 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                         # ---------- v23.0: Risiko-/Positionsgroessen-Rechner ----------
                         elif cockpit_area == "📐 Risiko-Rechner":
                             st.markdown(f"### Risiko-/Positionsgrößen-Rechner · {APP_VERSION}")
-                            st.caption("Für grüne und selektiv gelbe Live-Signale: Stückzahl aus Entry, Stop und Risiko pro Trade berechnen. Der Rechner erzeugt keine neue Kaufempfehlung, sondern übersetzt ein Setup in Risiko und Positionsgröße.")
-                            calc_df = live_df.copy()
-                            if not calc_df.empty and "Ampel" in calc_df.columns:
-                                preferred_mask = calc_df["Ampel"].isin(["🟢", "🟡"])
-                                if bool(preferred_mask.any()):
-                                    calc_df = calc_df[preferred_mask].copy()
-                            if calc_df.empty:
-                                st.info("Keine grünen oder gelben Live-Kandidaten für den Risiko-Rechner sichtbar. Filter anpassen oder Watchlist erneut prüfen.")
+                            from modules import risk_comparison as _risk_dv
+                            st.caption("Grün und Gelb sowie Rot und Weiß ab erhöhter Kurzfrist- oder Swing-Priorität. Es gilt die gesamte Scanliste unabhängig vom Anzeigefilter. Die Hauptampel bleibt unverändert.")
+                            _risk_pool_dv = _risk_dv.load_candidates(
+                                st, _storage_v280, (selected_watchlist_name, monitor_style, live_monitor_horizon),
+                                _decision_queue_source_v309, _live_errors_df)
+                            if not _risk_pool_dv:
+                                st.info("Keine passenden Werte im Scan. Fehlgeschlagene oder mehrdeutige Einträge sind ausgeschlossen.")
                             else:
-                                def _v230_row_label(row):
-                                    tk = str(row.get("Ticker") or "-")
-                                    stx = str(row.get("Status") or "-")
-                                    score = str(row.get("Live-Score") or "-")
-                                    price_txt = str(row.get("Kurs") or "n/a")
-                                    return f"{tk} · {stx} · {score} · Kurs {price_txt}"
-                                calc_options = [_v230_row_label(row) for _, row in calc_df.iterrows()]
+                                calc_options = [item[0] for item in _risk_pool_dv]
                                 csel1, csel2 = st.columns([1.5, 1.0])
                                 with csel1:
                                     selected_calc_label = st.selectbox("Setup auswählen", calc_options, index=0, key="v230_risk_calc_selected_live_row")
                                 selected_calc_idx = calc_options.index(selected_calc_label)
-                                selected_calc_row = calc_df.iloc[selected_calc_idx].to_dict()
+                                _, selected_calc_row, _risk_context_dv = _risk_pool_dv[selected_calc_idx]
                                 selected_calc_ticker = str(selected_calc_row.get("Ticker") or "").strip().upper()
                                 with csel2:
                                     # v24.10: Waehrung nicht global auf EUR festhalten.
                                     # Die Einheit wird je Ticker aus der Kurswaehrung abgeleitet
                                     # und tickerbezogen gespeichert, damit US-Werte USD anzeigen.
-                                    default_risk_currency_v2410 = _v2410_infer_quote_currency(selected_calc_ticker, selected_calc_row, result=selected_calc_row.get("__risk_basis"), fallback="USD")
+                                    default_risk_currency_v2410 = _risk_dv.quote_unit(selected_calc_row)
                                     currency_key_v2410 = f"v230_risk_currency_widget_{re.sub(r'[^A-Za-z0-9_]+', '_', selected_calc_ticker or 'UNKNOWN')}"
                                     risk_currency = st.text_input("Währung/Einheit", value=st.session_state.get(currency_key_v2410, default_risk_currency_v2410), key=currency_key_v2410)
-                                    risk_currency = str(risk_currency or default_risk_currency_v2410 or "USD").strip().upper()
+                                    risk_currency = _risk_dv.unit(risk_currency) or default_risk_currency_v2410
 
                                 # v30.21bv: immutable basis captured by the same scan as this row.
-                                _risk_module.render_snapshot_calculator(st, selected_calc_row, currency=risk_currency)
+                                if selected_calc_row.get("Ampel") in ("🔴", "⚪"):
+                                    st.warning("Die Hauptampel ist rot oder weiß. Die erhöhte Priorität ermöglicht nur einen rechnerischen Vergleich. Bestehende Einstiegssperren bleiben aktiv.")
+                                _risk_module.render_snapshot_calculator(st, selected_calc_row, currency=risk_currency, comparison=_risk_context_dv)
                                 from modules.trade_watch_ui import render_capture as _capture_risk_watch_bx
                                 _capture_risk_watch_bx(st, pd.DataFrame([selected_calc_row]), key="watch_risk")
 

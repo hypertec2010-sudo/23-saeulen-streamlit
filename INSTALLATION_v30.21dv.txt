@@ -1,0 +1,17 @@
+CHSM v30.21dv · Risiko-Rechner mit Direktvergleich
+
+Installation auf v30.21du
+Die App beenden und den bisherigen Projektordner sichern. ZIP entpacken. VERSION.txt und legacy_app.py im Projektordner ersetzen. Die drei enthaltenen Dateien aus modules und die Testdatei aus tests in die gleichnamigen Ordner kopieren. Alle übrigen Dateien und eigenen Daten behalten. Die App wie bisher neu starten. Keine neuen Python-Pakete erforderlich.
+
+Bedienung
+Im Bereich „Risiko-Rechner“ ein Setup auswählen. Die Auswahl nutzt die vollständige zuletzt gescannte Liste. Der Anzeigefilter „Nur grün/gelb“ im Live-Screener hat hier keine Wirkung. Neben Grün und Gelb erscheinen rote und weiße Aktien, wenn mindestens ein Zeithorizont die Stufe Erhöht oder höher erreicht. Dafür genügen zwei unterschiedliche Signalgruppen mit mindestens einer grünen Einzelbewertung. Drei oder mehr Gruppen qualifizieren ebenfalls. Fehlerhafte letzte Abrufe und mehrdeutige Ticker sind ausgeschlossen. Die Hauptampel, Sperren und die Übernahmeregeln des Wächters bleiben unverändert.
+
+Unter den Budgetfeldern stehen Klassisch, Kurzfrist und Swing im Direktvergleich. „Berechnungsbasis“ wählt die ausführliche Einzelrechnung. Die verfügbaren Zeithorizonte lassen sich dort zusätzlich zu Analysewerten, ATR-Vergleich und manuellem Szenario auswählen. ATR- und manuelle Änderungen verändern die Vergleichstabelle nicht.
+
+Kursmarken
+Klassisch verwendet die gespeicherte Analysebasis. Kurzfrist und Swing nutzen jeweils die zum Horizont passenden Signalgruppen des Live-Screeners. Pro Gruppe zählt die stärkere Ampel, dann die nähere Prüfmarke. Als Modell-Einstieg dient die höchste Prüfmarke der gewählten Vertreter. Als Modell-Stop dient die tiefste ihrer Strukturgrenzen. Das Ziel ist der nächste belegte lokale Widerstand darüber. Es gibt keinen Ersatz durch ein frei gesetztes Ziel. Ohne Ziel bleiben Ziel und CRV offen. Ist ein sinnvoller Stop vorhanden, kann die Stückzahl trotzdem berechnet werden. Ohne aktuelles Signal oder bei veralteter Tagesbasis bleibt die jeweilige experimentelle Zeile ohne Berechnung. Gleiche Marken in beiden Horizonten sind möglich. Eine fehlende gemeinsame Analysebasis erfordert wie bisher eine erneute Analyse des betroffenen Werts.
+
+Budget
+Alle Varianten verwenden dieselbe Depotgröße, denselben Risikoprozentsatz und denselben maximalen Positionsanteil. Die Priorität erhöht das Budget nicht. Der Rechner rundet auf ganze Aktien ab und wendet das Positionslimit wie bisher an. Die Varianten sind Alternativen und dürfen nicht als drei unabhängige Budgets verstanden werden. Die Rechnung erfolgt in der Kurseinheit der Aktie. Die Depotgröße muss in derselben Einheit vorliegen. Es gibt keine automatische Währungsumrechnung. GBX bezeichnet Pence. Bei erkannten widersprüchlichen Einheiten erscheint eine Warnung.
+
+Die neuen Berechnungen verwenden nur vorhandene Daten. Keine zusätzlichen Yahoo-Abfragen. Die App setzt keine Orders. Die Modellrechnung berücksichtigt weder Ausführungsabweichungen noch Gebühren und garantiert keine Verlustobergrenze. Die Offline-Tests verwenden Testdaten.

@@ -23,6 +23,10 @@ def quote_unit(row):
 def evaluate(row,book,now):
     """Use exactly the horizon-specific representatives used by Live priorities."""
     bars,_,hits,_=op.inspect_row(row,book,now)
+    return from_hits(bars,hits)
+
+
+def from_hits(bars,hits):
     result={'day':bars[-1]['date'],'plans':{},'priorities':{}}
     for horizon,field in weights.FIELDS.items():
         w=weights.assess({'signals':hits},field)

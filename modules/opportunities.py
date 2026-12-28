@@ -163,15 +163,17 @@ def detect(bars,extra,previous,score):
 def inspect_row(row,book,now):
     bars,extra=validated(row,now)
     ticker=row['Ticker']
-    score=num(str(row.get('Radar-Light-Score',row.get('Live-Score',''))).split('/')[0])
+    score=num(str(row.get('Radar-Light-Score',row.get('Sofort-Score',row.get('Live-Score','')))).split('/')[0])
     if score is not None and not 0<=score<=100:score=None
     dates=[b['date'] for b in bars]
     past=book['scores'].get(ticker,{})
     previous=next((past[d] for d in reversed(dates[-6:-1]) if d in past),None)
     signals,notes=detect(bars,extra,previous,score)
-    if 'Radar-Light-Score' in row:
-        for hit in signals:
-            hit['why']=hit['why'].replace('Live-Score','Radar-Light-Score')
+    for label in ('Radar-Light-Score','Sofort-Score'):
+        if label in row:
+            for hit in signals:
+                hit['why']=hit['why'].replace('Live-Score',label)
+            break
     return bars,score,signals,notes
 
 
@@ -396,9 +398,9 @@ def render_outcomes(st, book, prefix, scope_label):
             return
     n=st.selectbox('Handelstage nach dem Hinweis',DAYS,index=2,key=prefix+'_n')
     cost=st.number_input('Modellkosten insgesamt in Basispunkten',min_value=0,value=10,key=prefix+'_cost')
-    if prefix=='dq' and book.get('live_weight_du'):
+    if prefix in ('dq','single_dy') and book.get('live_weight_du'):
         from .live_priorities import outcomes
-        outcomes(st,book['live_weight_du'],n,cost)
+        outcomes(st,book['live_weight_du'],n,cost,single=prefix=='single_dy')
     if not book['events']:return
     grouped,detail=report(book,n,cost)
     st.dataframe(pd.DataFrame(grouped).round(2),hide_index=True)

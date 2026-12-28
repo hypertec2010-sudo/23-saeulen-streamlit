@@ -114,14 +114,16 @@ def report(history,field,n,cost):
     return grouped,detail
 
 
-def outcomes(st,history,n,cost):
-    if not st.checkbox('Erfolgskontrolle nach Live-Priorität anzeigen',key='du_results'):return
-    horizon=st.radio('Live-Priorität auswerten',list(weights.FIELDS),horizontal=True,key='du_profile')
+def outcomes(st,history,n,cost,*,single=False):
+    title='Sofort' if single else 'Live'
+    prefix='dy' if single else 'du'
+    if not st.checkbox(f'Erfolgskontrolle nach {title}-Priorität anzeigen',key=prefix+'_results'):return
+    horizon=st.radio(f'{title}-Priorität auswerten',list(weights.FIELDS),horizontal=True,key=prefix+'_profile')
     groups,detail=report(history,weights.FIELDS[horizon],n,cost)
     st.caption(f'{n} Handelstage ab Tagesschluss · {cost} Basispunkte Modellkosten. Der erste prüfbare Stand je Aktie und Handelstag zählt, einschließlich null Gruppen. Filter der Haupttabelle ändern den Verlauf nicht. Fehlende Folgekurse bleiben offen. Keine ausgeführten Trades.')
     st.dataframe(pd.DataFrame(groups).round(2),hide_index=True)
-    if st.checkbox('Live-Prioritäten je Aktie und Tag',key='du_details'):
+    if st.checkbox(f'{title}-Prioritäten je Aktie und Tag',key=prefix+'_details'):
         table=pd.DataFrame(detail).sort_values(['Tag','Ticker'],ascending=[False,True])
         st.dataframe(table.round(3),hide_index=True)
-        st.download_button('Live-Prioritäten als CSV',table.to_csv(index=False).encode('utf-8-sig'),
-                           file_name=f'Live_{horizon}_{n}T.csv',key='du_csv')
+        st.download_button(f'{title}-Prioritäten als CSV',table.to_csv(index=False).encode('utf-8-sig'),
+                           file_name=f'{title}_{horizon}_{n}T.csv',key=prefix+'_csv')

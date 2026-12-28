@@ -27951,6 +27951,7 @@ analysis_mode_run = st.session_state.get("analysis_mode_run", "Einzelanalyse")
 errors = []
 resolved_input_rows = []
 
+_new_single_dy = False
 if st.session_state.get("analysis_requested", False):
     if analysis_mode_run == "Einzelanalyse":
         entries = [st.session_state.analysis_ticker]
@@ -28000,6 +28001,7 @@ if st.session_state.get("analysis_requested", False):
 
     progress.empty()
     status.empty()
+    _new_single_dy = analysis_mode_run == "Einzelanalyse" and len(results) == len(resolved_entries) == 1
     st.session_state.analysis_requested = False
 
     if not results:
@@ -28306,6 +28308,9 @@ if result is not None:
         _watch_decision_bz = build_professional_radar_decision_v18(result)
         _watch_hard_gate_bz = _live_module.classify_entry_hard_gate_v3021az(_watch_decision_bz.get("gate_reasons", ""))["hard"]
         _capture_single_watch_bz(st, result, hard_gate=_watch_hard_gate_bz, key="watch_analysis")
+    from modules import single_opportunities as _single_dy
+    _chances_dy = _single_dy.prepare(result, _watch_decision_bz.get("score"),
+        globals().get("_storage_v280"), capture=_new_single_dy)
     csv_filename = f"capital_hill_single_{ticker}_{_v305b_berlin_now().strftime('%Y%m%d_%H%M%S')}.csv"
     csv_payload = single_export_df.to_csv(index=False).encode("utf-8-sig")
     csv_b64 = base64.b64encode(csv_payload).decode("utf-8")
@@ -29170,7 +29175,7 @@ if result is not None:
         chart_view=chart_view,
         large_labels=large_chart_labels,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    _single_dy.chart(st, fig, _chances_dy, ccy)
     if show_trade_overlay and trade_overlay_pkg and trade_overlay_pkg.get("has_overlay"):
         _overlay_bits = []
         if trade_overlay_pkg.get("price"):
@@ -29224,14 +29229,18 @@ if result is not None:
 
     # v30.21dk: descriptive technical synthesis on closed daily data only.
     from modules.chart_summary import render_summary as _render_chart_summary_dk
-    _render_chart_summary_dk(st, result, key=f"single_{ticker}", builders={
-        "structures": lambda f, r: build_chart_structures(f, sr_basis_df=f),
-        "wave": build_wave_structure_context_v190,
-        "candles": lambda f, r: detect_candlestick_signal(f),
-        "setup": build_setup_pattern_context_v162,
-        "ma_cross": lambda f, r: _build_ma_cross_package_v3021aq(f),
-        "pivots": lambda f, r: build_classic_daily_pivot_package(f, current_price=r["price"]),
-    })
+    _single_dy.render(st, _chances_dy)
+    @st.fragment
+    def _summary_dy(result, ticker, experiment):
+        _render_chart_summary_dk(st, result, key=f"single_{ticker}", experiment=experiment, builders={
+            "structures": lambda f, r: build_chart_structures(f, sr_basis_df=f),
+            "wave": build_wave_structure_context_v190,
+            "candles": lambda f, r: detect_candlestick_signal(f),
+            "setup": build_setup_pattern_context_v162,
+            "ma_cross": lambda f, r: _build_ma_cross_package_v3021aq(f),
+            "pivots": lambda f, r: build_classic_daily_pivot_package(f, current_price=r["price"]),
+        })
+    _summary_dy(result, ticker, _chances_dy)
 
     with st.expander("Technische Chartdetails", expanded=False):
         st.caption("Diese technische Einordnung wird unabhängig von der gewählten Chart-Ansicht vollständig berechnet. Kompakt/Setup/Vollanalyse steuert nur die sichtbaren Overlays im Chart.")

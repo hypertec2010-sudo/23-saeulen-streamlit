@@ -1,0 +1,6 @@
+........................................................................ [ 48%]
+........................................................................ [ 96%]
+......                                                                   [100%]
+
+150 passed, 1 warning in 25.33s
+Hinweis aus dem Testwerkzeug anyio zur künftigen Umbenennung von CallSpec2 in pytest.

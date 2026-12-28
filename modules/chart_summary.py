@@ -230,12 +230,15 @@ def build_summary(result,*,now=None,profile='Kurzfristig',builders=None):
                 coverage=coverage,pattern_rows=pattern_rows,warnings=warnings,unit=unit,price=close,conflict=conflict,provisional=provisional,supplemental=supplemental,other_context=other_context)
 
 
-def render_summary(st,result,*,builders=None,now=None,key='analysis'):
+def render_summary(st,result,*,builders=None,now=None,key='analysis',experiment=None):
     st.markdown('### Charttechnik auf einen Blick')
     profile=st.selectbox('Handelsnähe der Muster im Kurzfazit',['Kurzfristig','Swing'],key=key+'_summary_profile')
     package=build_summary(result,now=now,profile=profile,builders=builders)
     st.info(package['headline'])
     st.write(package['lead'])
+    if experiment is not None:
+        from .single_opportunities import brief
+        st.write(brief(experiment,package,'Swing' if profile=='Swing' else 'Kurzfrist'))
     if package['available']:
         st.caption('Abgeschlossene Tagesbasis: '+package['basis_date']+' · Schlussbasis '+_num(package['price'])+(' '+package['unit'] if package['unit'] else ' · Kurseinheit nicht belegt')+' · bis zu 260 Tageskerzen · Musterprofil: '+profile+' · unabhängig vom sichtbaren Chart-Zoom')
         if package.get('supplemental'):st.caption(package['supplemental'])

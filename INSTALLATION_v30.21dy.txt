@@ -1,0 +1,9 @@
+CHSM v30.21dy · Experimentelle Chancen in der Sofortanalyse
+
+Basis v30.21dx. Vor dem Update sichern. legacy_app.py, VERSION.txt und die fünf Python-Dateien aus modules zusammen in die entsprechenden Projektordner übernehmen. Den vorhandenen Ordner modules behalten. Die Datei in tests ist optional. Bei Streamlit Cloud die Änderungen gemeinsam ins bestehende Repository übernehmen. Nach dem Neustart eine neue Einzelanalyse starten. Keine neuen Abhängigkeiten.
+
+Im Hauptchart lassen sich die vorhandenen Tagesmarken ein- und ausblenden. Bei zwei passenden Profilen ist ein direkter Vergleich möglich. Unter dem Chart stehen beide Prioritäten. Das Kurzfazit folgt der Auswahl Kurzfristig oder Swing. Die Signale nutzen abgeschlossene Tageskerzen, vorhandene Volumen- und Indexdaten und den Analysescore Ausgewogen. Für die Beschleunigung braucht es einen vergleichbaren früheren Score der Sofortanalyse innerhalb der letzten fünf Tageskerzen. Bei einem abweichenden Analysepreis entfällt dieser Score. Ergebnisse können vom Live-Screener abweichen. Fehlende Daten stehen unter Einzelsignale und Datenprüfung.
+
+Unter Erfolgskontrolle der Sofortanalyse erscheinen die einzelnen Setups und per Checkbox auch die Prioritäten beider Horizonte. Die Beobachtungen laufen je Benutzer, Aktie und Analysezeitraum getrennt von Watchlisten und Radar. Erfasst wird die erste prüfbare Priorität je Tag und der erste Hinweis je Setup und Tag. Eine weitere Einzelanalyse derselben Aktie im gleichen Analysezeitraum ergänzt Folgedaten für 1, 3, 5, 10 und 20 Handelstage. Keine rückwirkende Erzeugung alter Signale und kein Hintergrundabruf. Die Auswertung bildet Kursverläufe mit Modellkosten ab. Sie simuliert keine tatsächlichen Trades.
+
+Offline geprüft mit Testkursen, Plotly und Streamlit AppTest. Kein Test in der laufenden Cloud-App oder mit Yahoo.

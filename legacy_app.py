@@ -28309,8 +28309,9 @@ if result is not None:
         _watch_hard_gate_bz = _live_module.classify_entry_hard_gate_v3021az(_watch_decision_bz.get("gate_reasons", ""))["hard"]
         _capture_single_watch_bz(st, result, hard_gate=_watch_hard_gate_bz, key="watch_analysis")
     from modules import single_opportunities as _single_dy
-    _chances_dy = _single_dy.prepare(result, _watch_decision_bz.get("score"),
-        globals().get("_storage_v280"), capture=_new_single_dy)
+    _chances_dy = _single_dy.prepare(result, None, globals().get("_storage_v280"),
+        live_horizon=st.session_state.get("live_watchlist_horizon", "Kurzfrist / Trading"),
+        capture=_new_single_dy)
     csv_filename = f"capital_hill_single_{ticker}_{_v305b_berlin_now().strftime('%Y%m%d_%H%M%S')}.csv"
     csv_payload = single_export_df.to_csv(index=False).encode("utf-8-sig")
     csv_b64 = base64.b64encode(csv_payload).decode("utf-8")

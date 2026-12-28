@@ -49,7 +49,7 @@ def test_capture_and_follow(tmp_path):
     r['history_metadata']['fetched_at']='2026-11-09T22:00Z'
     second=dy.prepare(r,80,store,now=later,capture=True)
     assert not second['error']
-    assert any('Sofort-Score' in hit['why'] for hit in second['hits'])
+    assert any('Live-Score' in hit['why'] for hit in second['hits'])
     assert second['book'][dy.live.KEY]['HALO|2026-11-06']['results']['1']>0
     for key in first['events']:
         assert second['book']['events'][key]['results']['1']['status']=='Bestätigt'

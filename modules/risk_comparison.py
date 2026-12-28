@@ -89,6 +89,8 @@ def select_pool(st,pool):
 def load_candidates(st,storage,scope,frame,errors):
     try:
         _,book=op.read(storage,scope)
+        from .shared_live_score import attach
+        book=attach(st,storage,scope,book,frame.to_dict('records'))
     except Exception:
         book=dict(events={},scores={})
         st.warning('Vergleichsspeicher nicht lesbar. Die Signalbeschleunigung fehlt.')

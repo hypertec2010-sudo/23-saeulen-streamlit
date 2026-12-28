@@ -277,7 +277,10 @@ def capture(st,storage,scope,frame,selected=None,errors=None):
         failed=failed_tickers(errors)
         rows=[r for r in frame.to_dict('records') if str(r['Ticker']).strip().upper() not in failed]
         if selected is not None:rows=[r for r in rows if r['Ticker'] in selected]
-        record(book,rows,pd.Timestamp.now(tz='UTC'))
+        from .shared_live_score import attach
+        now=pd.Timestamp.now(tz='UTC')
+        book=attach(st,storage,scope,book,rows,now,capture=True)
+        record(book,rows,now)
         if not storage.save_namespace(key,book) or storage.degraded:raise ValueError('Speichern fehlgeschlagen')
     except Exception:
         st.warning('Chancenprotokoll konnte nicht sicher gespeichert werden. Scan bleibt verfügbar.')
@@ -336,6 +339,8 @@ def render(st,storage,scope,frame,errors=None):
     now=pd.Timestamp.now(tz='UTC')
     try:
         _,book=read(storage,scope)
+        from .shared_live_score import attach
+        book=attach(st,storage,scope,book,frame.to_dict('records'))
     except Exception:
         book=dict(events={},scores={})
         st.warning('Chancenprotokoll nicht lesbar. Scanvergleich und Verlauf fehlen.')
@@ -350,7 +355,7 @@ def render(st,storage,scope,frame,errors=None):
             ratings[str(t).strip().upper()]=rating
             groups={horizon+' · Gruppen':', '.join(rating['weights'][field]['groups']) or 'Keine'
                     for horizon,field in live.weights.FIELDS.items()}
-            checks.append({'Ticker':t,'Tagesbasis':bars[-1]['date'],**groups,'Befund':' · '.join(notes) or
+            checks.append({'Ticker':t,'Tagesbasis':bars[-1]['date'],'Live-Score':score,**groups,'Befund':' · '.join(notes) or
                 ('Keine offenen Prüfpunkte' if hits else 'Kein nahes Setup')})
             for hit in hits:
                 entries.append({'Ticker':t,'Setup':hit['kind'],'Kurzfrist':LIGHT[hit['short']],
@@ -382,7 +387,7 @@ def render(st,storage,scope,frame,errors=None):
             st.dataframe(pd.DataFrame(checks),hide_index=True)
             st.caption('Kurzfrist bis 2 % und 1 ATR Abstand, Swing bis 5 % und 2 ATR. ATR misst die übliche Tagesspanne inklusive Kurslücken. Schwellen sind experimentell.')
             st.write(ds.HELP)
-            st.write('Signalbeschleunigung ab 6 zusätzlichen Live-Score-Punkten gegenüber dem letzten erfassten Stand der vorigen fünf Tageskerzen bei besserer Kursdynamik. Bärenfalle bei Rückeroberung des vorherigen 20-Tage-Tiefs mit starkem Schluss. Relative Stärke vergleicht 15 Tagesintervalle mit dem Index. Ausbruchsvorbereitung prüft engere Spannen und höhere Tiefs am 20-Tage-Hoch. Erster Rücksetzer prüft einen Volumenimpuls, leiseren Rücklauf und frische Erholung.')
+            st.write('Signalbeschleunigung ab 6 zusätzlichen Live-Score-Punkten gegenüber dem letzten gemeinsamen Stand aus Screener oder Sofortanalyse im gleichen Live-Profil innerhalb der vorigen fünf Tageskerzen bei besserer Kursdynamik. Bärenfalle bei Rückeroberung des vorherigen 20-Tage-Tiefs mit starkem Schluss. Relative Stärke vergleicht 15 Tagesintervalle mit dem Index. Ausbruchsvorbereitung prüft engere Spannen und höhere Tiefs am 20-Tage-Hoch. Erster Rücksetzer prüft einen Volumenimpuls, leiseren Rücklauf und frische Erholung.')
         render_outcomes(st, book, 'dq', 'Watchliste, Stil und Horizont')
         if not book.get(live.KEY):
             st.caption('Die Erfolgskontrolle nach Live-Priorität beginnt mit dem ersten neuen Scan mit prüfbaren Tagesdaten.')
@@ -391,16 +396,16 @@ def render(st,storage,scope,frame,errors=None):
 
 def render_outcomes(st, book, prefix, scope_label):
     st.markdown('**Erfolgskontrolle**')
-    st.caption(f'Automatisch ab dem ersten neuen Scan je {scope_label}. Je Aktie, Setup und Tagesbasis zählt der erste Hinweis. Wiederholungen an Folgetagen können sich überschneiden. Bis zu 3.000 Hinweise.')
+    if prefix!='dy_archive':st.caption(f'Automatisch ab dem ersten neuen Scan je {scope_label}. Je Aktie, Setup und Tagesbasis zählt der erste Hinweis. Wiederholungen an Folgetagen können sich überschneiden. Bis zu 3.000 Hinweise.')
     if not book['events']:
         st.info('Noch keine Hinweise protokolliert.')
         if not book.get('light_weight_dt') and not book.get('live_weight_du'):
             return
     n=st.selectbox('Handelstage nach dem Hinweis',DAYS,index=2,key=prefix+'_n')
     cost=st.number_input('Modellkosten insgesamt in Basispunkten',min_value=0,value=10,key=prefix+'_cost')
-    if prefix in ('dq','single_dy') and book.get('live_weight_du'):
+    if prefix in ('dq','single_dy','dy_archive') and book.get('live_weight_du'):
         from .live_priorities import outcomes
-        outcomes(st,book['live_weight_du'],n,cost,single=prefix=='single_dy')
+        outcomes(st,book['live_weight_du'],n,cost,single=prefix!='dq')
     if not book['events']:return
     grouped,detail=report(book,n,cost)
     st.dataframe(pd.DataFrame(grouped).round(2),hide_index=True)

@@ -688,7 +688,7 @@ def build_decision_state_v3021az(
     }
 
 
-def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen", watchlist_meta=None, live_horizon="Swing / 1-4 Wochen"):
+def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen", watchlist_meta=None, live_horizon="Swing / 1-4 Wochen", *, score_only=False):
     """Verdichtet Radar-/Alert-Logik zu einer Live-Watchlist-Ampel.
 
     Läuft nur in der geöffneten App und nutzt dieselben Bausteine wie Radar und Setup-Alerts.
@@ -1117,7 +1117,7 @@ def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen"
             or not _regional_primary_already_used
         )
     )
-    if _regional_recovery_needed:
+    if _regional_recovery_needed and not score_only:
         _stock_df_reg = r.get("df") if isinstance(r.get("df"), pd.DataFrame) else None
         _stock_r21_reg = _v286e_last_return(_stock_df_reg, 21)
         _stock_r63_reg = _v286e_last_return(_stock_df_reg, 63)
@@ -2037,6 +2037,9 @@ def _v212_monitor_status_from_decision(result, decision, style_name="Ausgewogen"
         live_score_int = int(round(_v2210_clip(live_score_int, 55.0, 74.0)))
     elif _ds_state_v3021az == "buy":
         live_score_int = int(round(_v2210_clip(live_score_int, 75.0, 98.0)))
+
+    if score_only:
+        return live_score_int
 
     # v28.4.6: Explainable Trading. Die Komponenten werden nicht nur intern
     # gespeichert, sondern in eine kompakte, handlungsorientierte Erklaerung

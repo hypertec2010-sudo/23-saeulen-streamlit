@@ -4,15 +4,17 @@ import pandas as pd
 from . import opportunities as op, live_priorities as live, radar_weighting as weights
 from .chart_patterns import build_chart_patterns
 from .risk_comparison import from_hits
+from . import shared_live_score as shared
 
 
-def prepare(result, score, storage, *, capture=False, now=None):
+def prepare(result, score, storage, *, capture=False, now=None, live_horizon=shared.SHORT):
     if now is None:
         now = pd.Timestamp.now(tz='UTC')
     ticker = str(result.get('ticker') or '').strip().upper()
     horizon = str(result.get('horizon_label') or 'unbekannt')
-    scope = ('single-dy', ticker, horizon, 'Ausgewogen')
-    out = dict(ticker=ticker, horizon=horizon, plans={}, book=None, warning='', error='')
+    profile = shared.profile(live_horizon)
+    scope = ('single-dz', ticker, horizon, 'Charttechnik', profile)
+    out = dict(profile=profile,ticker=ticker, horizon=horizon, plans={}, book=None, warning='', error='')
     try:
         key, book = op.read(storage, scope, capture)
         out['book'] = book
@@ -23,11 +25,26 @@ def prepare(result, score, storage, *, capture=False, now=None):
         p = build_chart_patterns(result, now=now)
         if not p['available']:
             raise ValueError(p['reason'])
+        row = {'Ticker':ticker, '__chart_patterns':p, op.KEY:op.evidence(result,p)}
+        bars,_ = op.validated(row,now)
         price = op.num(result.get('price'))
-        if price is not None and abs(price-p['chart'][-1]['close']) > 1e-6 * price:
+        if price is not None and abs(price-bars[-1]['close']) > 1e-6 * price:
             score = None
-        row = {'Ticker':ticker, 'Sofort-Score':score, '__chart_patterns':p, op.KEY:op.evidence(result,p)}
-        bars, _, hits, notes = op.inspect_row(row,book,now)
+        elif score is None:
+            try:
+                score = shared.local_score(result,profile)
+            except Exception:
+                score = None
+        row['Live-Score'] = score
+        book = dict(book,scores={})
+        if out['book'] is not None:
+            try:
+                history = shared.reference(storage,profile,[row],now,capture=capture,single=True)
+                book['scores'] = {ticker:history.get(ticker,{})}
+            except Exception:
+                out['warning'] = 'Gemeinsamer Scoreverlauf nicht verfügbar. Signalbeschleunigung entfällt.'
+        bars, score, hits, notes = op.inspect_row(row,book,now)
+        out.update(score=score,profile=profile,source=row.get('source','lokal berechnet' if score is not None else 'kein vergleichbarer Analysepreis oder Score'))
         out.update(from_hits(bars,hits), hits=hits, notes=notes, unit=p['currency'], close=bars[-1]['close'])
     except ValueError as exc:
         out['error'] = str(exc) or 'Tagesbasis nicht prüfbar.'
@@ -35,6 +52,25 @@ def prepare(result, score, storage, *, capture=False, now=None):
     except Exception:
         out['error'] = 'Tagesdaten oder Vergleichsverlauf nicht lesbar.'
         return out
+    if out['book'] is not None:
+        # Keep v30.21dy available, including follow-up prices, without importing
+        # its differently calibrated scores into the new reference series.
+        try:
+            old_key, old = op.read(storage, ('single-dy',ticker,horizon,'Ausgewogen'), capture)
+            if old['events'] or old.get(live.KEY):
+                out['archive'] = old
+                if capture:
+                    updated = deepcopy(old)
+                    market = op.market_for(ticker)
+                    for group, price_only in (('events',False),(live.KEY,True)):
+                        for event in updated.get(group,{}).values():
+                            if event['ticker']==ticker and event['day']<out['day']:
+                                op.follow(event,bars,market,price_only=price_only)
+                    if updated != old and (not storage.save_namespace(old_key,updated) or storage.degraded):
+                        raise ValueError('Archiv nicht gespeichert')
+                    out['archive'] = updated
+        except Exception:
+            out['archive_warning'] = 'Der alte Verlauf aus v30.21dy ist nur eingeschränkt verfügbar.'
     if capture and out['book'] is not None:
         try:
             updated = deepcopy(book)
@@ -121,6 +157,8 @@ def render(st, data):
         st.write('Nicht prüfbar · '+data['error'])
     else:
         st.caption(f"{data['ticker']} · Tagesschluss am {data['day']} bei {fmt(data['close'])} {data['unit']} · Die Zahl neben der Priorität zählt unabhängige Signalgruppen. Keine Einstiegsfreigabe.")
+        score = '–' if data['score'] is None else fmt(data['score'])+'/100'
+        st.write(f"Live-Score {score} · Charttechnik · {data['profile']} · {data['source']}")
         rows = []
         for name,w in data['priorities'].items():
             plan = data['plans'].get(name,{})
@@ -133,13 +171,20 @@ def render(st, data):
         with st.expander('Einzelsignale und Datenprüfung'):
             for hit in data['hits']:
                 st.write(f"{hit['kind']} · Kurzfrist {op.LIGHT[hit['short']]} · Swing {op.LIGHT[hit['swing']]} · {hit['why']}")
-            st.caption('🟢 Zuerst prüfen · 🟡 Beobachten · ⚪ Außerhalb des Profils. Für die Signalbeschleunigung zählt der vorhandene Sofort-Score im Stil Ausgewogen. Bei abweichendem Analysepreis entfällt der Scorevergleich.')
+            st.caption('🟢 Zuerst prüfen · 🟡 Beobachten · ⚪ Außerhalb des Profils. Für die Signalbeschleunigung zählt der gemeinsame Live-Score aus Screener und Sofortanalyse im gewählten Live-Profil. Beide Signalhorizonte werden geprüft.')
             for note in data['notes']:
-                st.write(note.replace('Vergleichsscan fehlt','Kein passender früherer oder aktueller Sofort-Score'))
+                st.write(note.replace('Vergleichsscan fehlt','Kein passender früherer oder aktueller Live-Score'))
     if data['book'] is not None:
         with st.expander('Erfolgskontrolle der Sofortanalyse'):
             @st.fragment
             def history():
-                st.caption(f"{data['ticker']} · {data['horizon']} · Folgekurse kommen bei der nächsten Einzelanalyse im gleichen Analysezeitraum hinzu. Die Priorität enthält auch Tage ohne Signal. Einzelne Setups werden getrennt ausgewertet.")
-                op.render_outcomes(st,data['book'],'single_dy','Aktie und Analysezeitraum der Sofortanalyse')
+                st.caption(f"{data['ticker']} · {data['horizon']} · {data.get('profile','')} · Folgekurse kommen bei der nächsten Einzelanalyse im gleichen Analysezeitraum und Live-Profil hinzu. Die Priorität enthält auch Tage ohne Signal. Einzelne Setups werden getrennt ausgewertet.")
+                if data.get('archive_warning'):
+                    st.caption(data['archive_warning'])
+                archived = data.get('archive') and st.checkbox('Frühere Auswertung mit Score Ausgewogen anzeigen',key='dz_archive')
+                if archived:
+                    st.caption('Archiv v30.21dy · Nur Folgekurse werden ergänzt.')
+                    op.render_outcomes(st,data['archive'],'dy_archive','früherer Sofortanalyse')
+                else:
+                    op.render_outcomes(st,data['book'],'single_dy','Aktie, Analysezeitraum und Live-Profil')
             history()

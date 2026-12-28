@@ -1,0 +1,13 @@
+CHSM v30.21dz · Gemeinsamer Live-Score für Kurzfrist und Swing
+
+Basis v30.21dy. Vorher sichern. VERSION.txt, legacy_app.py und alle fünf Dateien unter modules gemeinsam in den bestehenden Projektordner kopieren. Die übrigen Dateien behalten. In Streamlit Cloud zusammen in das bestehende Repository übernehmen. Die beiden Testdateien sind optional. Keine neuen Abhängigkeiten.
+
+Nach dem Neustart im Live-Screener das gewünschte Live-Profil auswählen. Ein selektiver Scan einer Aktie genügt zum Vergleich. Danach in der Sofortanalyse dieselbe Aktie aufrufen. Unter „Experimentelle Chancen“ stehen Score, Live-Profil und Herkunft. Die letzte Auswahl des Live-Screeners in der Sitzung gilt für den Score beider Horizonte. Ohne Auswahl gilt Kurzfrist / Trading.
+
+Bei übereinstimmenden Tageskerzen, Kurseinheit, Volumen- und Indexdaten wird die gespeicherte Punktzahl des aktuellen Scans genutzt. Sonst berechnet die Sofortanalyse den Score mit dem Live-Modell Charttechnik aus den vorhandenen Daten. Dafür wird kein regionaler Benchmark nachgeladen. Bei abweichendem Analysekurs entfällt die lokale Scoreberechnung. Andere Datenstände, fehlende Indexdaten und unterschiedliche Profile können Ergebnisse verändern.
+
+Die Signalbeschleunigung vergleicht den aktuellen Score mit dem letzten Stand der vorigen fünf Tageskerzen im selben Profil. Dieser gemeinsame Vergleichsverlauf beginnt ab dem Update. Beide Ansichten können ihn ergänzen. Auch der Risiko-Rechner verwendet ihn für die experimentellen Hinweise. Gesamtbewertung, Hauptampel, Risikobudget und Radar-Light bleiben unverändert.
+
+Die Erfolgskontrollen bleiben getrennt. Die Sofortanalyse trennt zusätzlich nach Live-Profil. Frühere Ergebnisse unter „Erfolgskontrolle der Sofortanalyse“ über „Frühere Auswertung mit Score Ausgewogen anzeigen“ aufrufen, falls bereits vorhanden. Neue Folgekurse werden im Archiv ergänzt.
+
+Offline mit synthetischen Kursen und simulierten Diensten geprüft. Kein produktiver Cloud- oder Yahoo-Test.

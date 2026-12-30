@@ -22136,6 +22136,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                                 <div class="v304a-trader-wide"><span class="v2842-mobile-label">Trader-Modus · Chop</span><span class="v304a-trader-value">{_trader_mode_v304} · {_chop_v304b}</span></div>
                                               </div>
                                               <div class="v2842-mobile-grid">
+                                                <div><span class="v2842-mobile-label">Kurzfrist-Score</span>{html.escape(str(_mobile_row_v2842.get("Kurzfrist-Score", "–")))}</div>
+                                                <div><span class="v2842-mobile-label">Swing-Score</span>{html.escape(str(_mobile_row_v2842.get("Swing-Score", "–")))}</div>
                                                 <div><span class="v2842-mobile-label">Kurzfrist</span>{html.escape(str(_mobile_row_v2842.get("Kurzfrist", "–")))}</div>
                                                 <div><span class="v2842-mobile-label">Swing</span>{html.escape(str(_mobile_row_v2842.get("Swing", "–")))}</div>
                                                 <div><span class="v2842-mobile-label">Frühe Drehung</span>{_early_label_da}</div>
@@ -22346,6 +22348,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         "Chartsetup", "Chartsetup-Phase", "Analyse-Stop", "CRV jetzt", "CRV Entry", "CRV-Einordnung", "Freiraum", "CRV-Ziel",
                                         "Entry-Abstand", "Plan-Status", "Kerntrigger", "Status", "Harvest-Ampel",
                                     ]
+                                    _compact_cols_v3021l[2:2] = ["Kurzfrist-Score", "Swing-Score"]
                                     _compact_cols_v3021l = [c for c in _compact_cols_v3021l if c in _desktop_live_display_v304a.columns]
                                     if _compact_cols_v3021l:
                                         _desktop_live_display_v304a = _desktop_live_display_v304a[_compact_cols_v3021l].copy()
@@ -24301,6 +24304,8 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                     risk_currency = st.text_input("Währung/Einheit", value=st.session_state.get(currency_key_v2410, default_risk_currency_v2410), key=currency_key_v2410)
                                     risk_currency = _risk_dv.unit(risk_currency) or default_risk_currency_v2410
 
+                                from modules import trading_scores as _ts_ea
+                                _ts_ea.explain(st, _risk_context_dv.get("trading"))
                                 # v30.21bv: immutable basis captured by the same scan as this row.
                                 st.caption(f"{selected_calc_ticker} · {selected_calc_row.get('Status') or '–'} · Live-Score {selected_calc_row.get('Live-Score') or '–'} · Kurs {selected_calc_row.get('Kurs') or '–'}")
                                 if selected_calc_row.get("Ampel") not in ("🟢", "🟡"):

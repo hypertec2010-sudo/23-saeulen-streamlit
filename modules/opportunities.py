@@ -224,6 +224,9 @@ def follow(event,bars,market,*,price_only=False):
 
 def record(book,rows,now):
     from . import live_priorities as live
+    from . import trading_scores as ts
+    scored=book.get(ts.KEY,{})
+    waiting=live.pending(scored)
     history=book.get(live.KEY)
     prior=live.pending(history) if history is not None else {}
     by_ticker={}
@@ -235,6 +238,7 @@ def record(book,rows,now):
             t=row['Ticker']
             bars,score,hits,_=inspect_row(row,book,now)
             day=bars[-1]['date']
+            ts.observe(scored,waiting,row,bars,ts.calculate(row,bars,hits),now)
             if history is not None:
                 live.observe(history,prior,row,bars,score,hits,now)
             past=book['scores'].setdefault(t,{})
@@ -249,6 +253,8 @@ def record(book,rows,now):
                     close=bars[-1]['close'],lamp=str(row.get('Ampel','–')),results={}))
         except (ValueError,TypeError,KeyError,IndexError,OverflowError):
             continue
+    if scored:book[ts.KEY]=scored
+    live.trim(scored)
     if history is not None:live.trim(history)
     events=book['events']
     if len(events)>3000:
@@ -351,7 +357,9 @@ def render(st,storage,scope,frame,errors=None):
         if str(t).strip().upper() in failed:continue
         try:
             bars,score,hits,notes=inspect_row(row,book,now)
+            from . import trading_scores as ts
             rating=live.assess(t,score,hits)
+            rating['trading']=ts.calculate(row,bars,hits,book.get(ts.KEY))
             ratings[str(t).strip().upper()]=rating
             groups={horizon+' · Gruppen':', '.join(rating['weights'][field]['groups']) or 'Keine'
                     for horizon,field in live.weights.FIELDS.items()}
@@ -391,6 +399,8 @@ def render(st,storage,scope,frame,errors=None):
         render_outcomes(st, book, 'dq', 'Watchliste, Stil und Horizont')
         if not book.get(live.KEY):
             st.caption('Die Erfolgskontrolle nach Live-Priorität beginnt mit dem ersten neuen Scan mit prüfbaren Tagesdaten.')
+    from . import trading_scores as ts
+    ts.outcomes(st,book.get(ts.KEY),'ea_live')
     return ratings
 
 

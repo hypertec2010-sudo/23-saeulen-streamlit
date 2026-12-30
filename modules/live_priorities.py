@@ -6,8 +6,10 @@ from . import opportunities as op
 
 KEY = 'live_weight_du'
 FILTERS = ['Alle', 'Mit Hinweis', 'Ab Normal', 'Ab Erhöht', 'Ab Hoch', 'Nur Sehr hoch',
-           'Mindestens zwei Gruppen', 'Nur ohne Hinweis', 'Nicht prüfbar']
-ORDER = ['Bisherige Reihenfolge', 'Kurzfrist zuerst', 'Swing zuerst']
+           'Mindestens zwei Gruppen', 'Nur ohne Hinweis', 'Nicht prüfbar',
+           'Score ab 60', 'Score ab 75', 'Score ab 85']
+ORDER = ['Bisherige Reihenfolge', 'Kurzfrist zuerst', 'Swing zuerst',
+         'Kurzfrist-Score', 'Swing-Score', 'Δ Kurzfrist', 'Δ Swing']
 HELP = ('Die Zahl zählt unterschiedliche Signalgruppen. 🟣 ab vier · 🟢 drei oder zwei mit Grün · '
         '🟡 übrige Hinweise · ⚪ 0 kein Hinweis · – nicht prüfbar. '
         'Die Hauptampel bleibt unabhängig. Beide Filter gelten gleichzeitig.')
@@ -37,11 +39,27 @@ def view(frame, ratings, order=ORDER[0], short='Alle', swing='Alle'):
     keep=[]
     for i,r in enumerate(records):
         values=r['weights'] if r else {}
-        if passes(values.get('short'),short) and passes(values.get('swing'),swing):
+        def eligible(name,field,choice):
+            if choice.startswith('Score ab '):
+                score=(r or {}).get('trading',{}).get(name)
+                return score is not None and score>=int(choice.split()[-1])
+            return passes(values.get(field),choice)
+        if eligible('Kurzfrist','short',short) and eligible('Swing','swing',swing):
             keep.append(i)
     for name,field in weights.FIELDS.items():
         out[name]=[weights.label(r['weights'][field]) if r else '–' for r in records]
-    if order!=ORDER[0]:
+    from . import trading_scores as ts
+    scores=[r.get('trading',{}) if r else {} for r in records]
+    for name in ts.W:
+        out[name+'-Score']=[ts.label(s,name) for s in scores]
+    if order in ORDER[3:]:
+        def rank(i):
+            change=order.startswith('Δ')
+            name=order.split()[-1] if change else order.split('-')[0]
+            val=(scores[i].get('delta',{}) if change else scores[i]).get(name)
+            return val is None,-(val or 0)
+        keep.sort(key=rank)
+    elif order!=ORDER[0]:
         field=weights.FIELDS[order.split()[0]]
         keep.sort(key=lambda i:(0,weights.key(records[i],field)) if records[i] else (1,()))
     return out.iloc[keep].reset_index(drop=True)
@@ -49,10 +67,11 @@ def view(frame, ratings, order=ORDER[0], short='Alle', swing='Alle'):
 
 def controls(st,frame,ratings,only_active=False):
     a,b,c=st.columns(3)
-    order=a.selectbox('Priorität sortieren',ORDER,key='du_order')
+    order=a.selectbox('Priorität oder Score sortieren',ORDER,key='du_order')
     short=b.selectbox('Kurzfrist filtern',FILTERS,key='du_short')
     swing=c.selectbox('Swing filtern',FILTERS,key='du_swing')
     st.caption(HELP)
+    st.caption('Trading-Score 0–100 mit Veränderung in Punkten zum letzten früheren Scan-Tag. * Teilbewertung · Δ – ohne Vergleich. Über die Sortierung auch nach stärkstem Anstieg sortierbar.')
     if only_active:
         st.caption('„Nur grün/gelb“ ist aktiv. Zum Anzeigen roter und weißer Aktien diesen Filter deaktivieren.')
     shown=view(frame,ratings,order,short,swing)

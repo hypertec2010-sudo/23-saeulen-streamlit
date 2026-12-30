@@ -23,7 +23,8 @@ def quote_unit(row):
 def evaluate(row,book,now):
     """Use exactly the horizon-specific representatives used by Live priorities."""
     bars,_,hits,_=op.inspect_row(row,book,now)
-    return from_hits(bars,hits)
+    from . import trading_scores as ts
+    return dict(from_hits(bars,hits),trading=ts.calculate(row,bars,hits,book.get(ts.KEY)))
 
 
 def from_hits(bars,hits):
@@ -72,6 +73,12 @@ def candidates(frame,errors,book,now,*,missing=None):
 
 def filter_pool(pool,choice):
     if choice=='Alle':return pool
+    if choice.endswith('-Score'):
+        name=choice.split('-')[0]
+        def sort_value(item):
+            value=item[2].get('trading',{}).get(name)
+            return value is None,-(value or 0)
+        return sorted(pool,key=sort_value)
     if choice=='Mit Hinweis':return [item for item in pool if item[2]['plans']]
     if choice=='Ab Erhöht':
         return [item for item in pool if any(w['tier']>=3 for w in item[2]['priorities'].values())]
@@ -81,7 +88,7 @@ def filter_pool(pool,choice):
 def select_pool(st,pool):
     count=sum(bool(c['plans']) for _,_,c in pool)
     st.caption(f'{count} von {len(pool)} Aktien mit experimentellem Hinweis. Diese stehen oben. Die Farben neben Kurzfrist und Swing zeigen jeweils den stärksten Hinweis, die Priorität steht im Vergleich.')
-    choice=st.radio('Auswahl im Risiko-Rechner',['Alle','Mit Hinweis','Kurzfrist','Swing','Ab Erhöht'],
+    choice=st.radio('Auswahl im Risiko-Rechner',['Alle','Mit Hinweis','Kurzfrist','Swing','Ab Erhöht','Kurzfrist-Score','Swing-Score'],
                     horizontal=True,key='risk_dw_filter')
     return filter_pool(pool,choice)
 
@@ -94,6 +101,8 @@ def load_candidates(st,storage,scope,frame,errors):
     except Exception:
         book=dict(events={},scores={})
         st.warning('Vergleichsspeicher nicht lesbar. Die Signalbeschleunigung fehlt.')
+    from . import trading_scores as ts
+    ts.outcomes(st,book.get(ts.KEY),'ea_risk')
     missing=[]
     pool=candidates(frame,errors,book,pd.Timestamp.now(tz='UTC'),missing=missing)
     if missing:

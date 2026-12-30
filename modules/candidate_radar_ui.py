@@ -169,8 +169,8 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         )
     profile = "Klassisch"
     if style != "Chartmuster":
-        profile = _select(st, "Radar-Light · Vorauswahl", ["Klassisch", "Kurzfrist", "Swing"], "radar_dr_profile", "Klassisch")
-        st.caption("Klassisch sortiert nach Light-Score. Kurzfrist und Swing bevorzugen mehrere verschiedene Signalarten auf aktueller Tagesbasis. Vier oder mehr haben höchste Priorität, gefolgt von drei und zwei mit mindestens einem grünen Hinweis. Freie Plätze gehen an die nächsten Light-Scores. Die Vollanalyse behält ihre eigene Reihenfolge.")
+        profile = _select(st, "Radar-Light · Vorauswahl", ["Klassisch", "Kurzfrist", "Swing", "Kurzfrist-Score", "Swing-Score"], "radar_dr_profile", "Klassisch")
+        st.caption("Die beiden Score-Optionen wählen nach gewichtetem Trading-Score aus. Klassisch sortiert nach Light-Score. Kurzfrist und Swing bevorzugen mehrere verschiedene Signalarten auf aktueller Tagesbasis. Vier oder mehr haben höchste Priorität, gefolgt von drei und zwei mit mindestens einem grünen Hinweis. Freie Plätze gehen an die nächsten Light-Scores. Die Vollanalyse behält ihre eigene Reihenfolge.")
     key = radar.request_key(universe, style, entries, model_version, profile)
     owner = radar.text(getattr(storage, "user_id", None), "no-user")
     session_key = "radar_v3021_result_" + owner + "_" + key
@@ -296,6 +296,8 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         st.caption(freshness_text)
     else:
         st.warning(freshness_text + " Historische Ideen bleiben lesbar, aber nicht als aktueller Einstieg bezeichnet.")
+    from . import radar_scores as _scores_ea
+    _scores_ea.render(st,storage,payload,clock(),fresh)
     if payload.get("provider_strategy") == "whole-universe-patterns":
         from .radar_patterns import render_pattern_radar
         render_pattern_radar(st, payload, fresh=fresh, limit=limit, navigate=_navigate, manager=storage)
@@ -411,6 +413,10 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         membership = "Offene Position" if t in held else "Bereits vorgemerkt" if t in pending else "Auf Watchlist" if t in watched else "Bestandsstatus ungepr\u00fcft" if wl_failed or positions_failed else "Neu im erfassten Bestand"
         with st.container(border=True):
             render_result_card(st, row, membership)
+            _score_ea = _scores_ea.current(row,clock(),fresh)
+            if _score_ea:
+                from . import trading_scores as _ts_ea
+                st.write(' · '.join(name+'-Score '+_ts_ea.label(_score_ea,name) for name in _ts_ea.W))
     all_tickers = [r["ticker"] for r in filtered]
     select_key = "radar_v3021_selected_" + key
     if select_key in st.session_state:

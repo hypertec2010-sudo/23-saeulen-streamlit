@@ -2,10 +2,10 @@
 from copy import deepcopy
 import pandas as pd
 from . import opportunities as op
-from . import radar_weighting as weights
+from . import radar_weighting as weights, trading_scores as ts
 from .chart_patterns import build_chart_patterns
 
-PROFILES = {'Klassisch': None, 'Kurzfrist': 'short', 'Swing': 'swing'}
+PROFILES = {'Klassisch': None, 'Kurzfrist': 'short', 'Swing': 'swing', 'Kurzfrist-Score':'short', 'Swing-Score':'swing'}
 
 
 def scope(universe, style, digest):
@@ -14,7 +14,11 @@ def scope(universe, style, digest):
 
 
 def priority(light, profile):
-    return weights.key(light, PROFILES[profile])
+    tie=weights.key(light, PROFILES[profile])
+    if profile.endswith('-Score'):
+        value=light.get('trading',{}).get(profile.split('-')[0])
+        return (value is None,-(value or 0),tie)
+    return tie
 
 
 class LightScan:
@@ -80,7 +84,8 @@ class LightScan:
             if row is None:
                 continue
             try:
-                _, score, hits, notes = op.inspect_row(row, self.book, now)
+                bars, score, hits, notes = op.inspect_row(row, self.book, now)
+                light['trading']=ts.calculate(row,bars,hits,self.book.get(ts.KEY))
                 light.update(signals=hits, signal_checked=True, signal_notes=notes,
                              signal_score=score)
             except ValueError as exc:
@@ -89,6 +94,7 @@ class LightScan:
                 light['signal_notes'] = ['Signalprüfung nicht verfügbar']
         for light in lights:
             light['weights'] = {field:weights.assess(light,field) for field in weights.FIELDS.values()}
+        self.original_book = deepcopy(self.book)
         self.lights = lights
         self.asof = now
         return sorted(lights, key=lambda item: priority(item, profile))
@@ -98,7 +104,7 @@ class LightScan:
             return False
         try:
             key, book = op.read(self.storage, self.identity, True)
-            if key != self.key or book != self.book:
+            if key != self.key or book != self.original_book:
                 return False
             weights.update(self.book, self.lights, self.rows, limit, self.asof)
             op.record(self.book, self.rows.values(), self.asof)
@@ -124,6 +130,8 @@ def tables(payload, now, fresh):
             w = light.get('weights',{}).get(field)
             if w:
                 priorities['Priorität '+horizon] = weights.label(w) if current and light['signal_checked'] else '–'
+        for name in ts.W:
+            priorities[name+'-Score']=ts.label(light.get('trading'),name) if current else '–'
         checks.append({'Ticker': t, **priorities, 'Basis': day, 'Stand': state,
                        'Light-Score (Schluss)': light.get('signal_score'),
                        'Details': ' · '.join(light['signal_notes']) or 'Geprüft'})

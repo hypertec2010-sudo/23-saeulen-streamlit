@@ -710,7 +710,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
         from .radar_patterns import scan_patterns
         return scan_patterns(symbols=symbols, resolution=resolution, universe=universe,
             entries=entries, model_version=model_version, source=source, start=start,
-            history_loader=history_loader, clock=clock, progress=progress)
+            history_loader=history_loader, clock=clock, progress=progress, storage=storage)
 
     opportunities = LightScan(storage, scope(universe, style, universe_digest(symbols)), cached_index)
     light_rows, light_errors = [], []
@@ -769,8 +769,19 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
         if progress is not None:
             progress(base_offset + done, total_light + len(selected), "Vollanalyse · " + ticker)
 
+    from . import radar_scores
+    records = {}
+    def capture_full(**kwargs):
+        result = analyze(**kwargs)
+        ticker = kwargs['ticker']
+        try:
+            records[ticker] = radar_scores.evidence(dict(result,ticker=ticker),clock(),opportunities.rows.get(ticker))
+        except Exception:
+            pass  # An optional score cannot invalidate a successful analysis.
+        return result
+
     full = run_scan(
-        universe=universe, style=style, entries=selected, analyze=analyze,
+        universe=universe, style=style, entries=selected, analyze=capture_full,
         decide=decide, entry_package=entry_package, resolver=None,
         model_version=model_version, progress=full_progress, clock=clock,
         source=source, rate_limit_abort_after=rate_limit_abort_after,
@@ -790,6 +801,9 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
     full["preselection"] = ranked_light
     full["provider_strategy"] = "radar-light -> full-analysis"
     full["light_profile"] = profile
+    if snapshot_valid(full):
+        radar_scores.complete(full['rows'],records,opportunities.book,
+                              full['completed_at'],opportunities.rows)
     full["signals_saved"] = bool(full.get("rows") and snapshot_valid(full) and opportunities.commit(len(selected)))
     return full
 

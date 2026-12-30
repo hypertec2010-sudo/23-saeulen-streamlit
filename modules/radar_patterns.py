@@ -5,14 +5,18 @@ from .chart_patterns import build_chart_patterns, KINDS, PHASES
 
 
 def scan_patterns(*, symbols, resolution, universe, entries, model_version,
-                  source, start, history_loader, clock, progress=None):
+                  source, start, history_loader, clock, progress=None, storage=None):
     from . import candidate_radar as radar
+    from . import radar_scores
+    records={}
     rows, errors = [], []
     aborted = False
     for i, ticker in enumerate(symbols):
         try:
             frame = history_loader(ticker)  # Exactly one existing daily-data call per symbol.
             evidence = build_chart_patterns({'ticker': ticker, 'df': frame}, now=clock())
+            records[ticker]={'Ticker':ticker,'__chart_patterns':evidence,
+                radar_scores.op.KEY:radar_scores.op.evidence(dict(df=frame,history_metadata=frame.attrs.get('chsm_history')),evidence)}
             rows.append(dict(ticker=ticker, grade=None, status='Musterprüfung', gates=[],
                 crv=None, entry_distance_pct=None, target_provenance={},
                 quote_date=evidence.get('basis_date'), analyzed_at=(radar.parse_time(clock()) or radar.utcnow()).isoformat(),
@@ -27,7 +31,7 @@ def scan_patterns(*, symbols, resolution, universe, entries, model_version,
             break
     end = radar.parse_time(clock()) or radar.utcnow()
     processed = len(rows)+len(errors)
-    return dict(schema_version=radar.SCHEMA_VERSION, radar_version=radar.RADAR_VERSION,
+    payload=dict(schema_version=radar.SCHEMA_VERSION, radar_version=radar.RADAR_VERSION,
         model_version=model_version, catalog_version=radar.CATALOG_VERSION,
         key=radar.request_key(universe, 'Chartmuster', entries, model_version),
         scan_id='radar-patterns-'+start.strftime('%Y%m%d-%H%M%S')+'-'+uuid4().hex[:8],
@@ -39,6 +43,8 @@ def scan_patterns(*, symbols, resolution, universe, entries, model_version,
         rows=rows, errors=errors, light_requested=len(symbols), light_processed=processed,
         light_errors=errors, preselected_symbols=[], full_analysis_count=0,
         provider_strategy='whole-universe-patterns')
+    radar_scores.pattern_book(payload,records,storage,end)
+    return payload
 
 
 def pattern_hits(payload, *, phase='Alle', direction='Alle', kind='Alle', relevance='Alle Belege', fresh=True):

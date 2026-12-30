@@ -4,7 +4,7 @@ import pandas as pd
 from . import opportunities as op, live_priorities as live, radar_weighting as weights
 from .chart_patterns import build_chart_patterns
 from .risk_comparison import from_hits
-from . import shared_live_score as shared
+from . import shared_live_score as shared, trading_scores as ts
 
 
 def prepare(result, score, storage, *, capture=False, now=None, live_horizon=shared.SHORT):
@@ -36,6 +36,7 @@ def prepare(result, score, storage, *, capture=False, now=None, live_horizon=sha
             except Exception:
                 score = None
         row['Live-Score'] = score
+        row['__focus_zones'] = result.get('focus_zones_pkg')
         book = dict(book,scores={})
         if out['book'] is not None:
             try:
@@ -44,6 +45,7 @@ def prepare(result, score, storage, *, capture=False, now=None, live_horizon=sha
             except Exception:
                 out['warning'] = 'Gemeinsamer Scoreverlauf nicht verfügbar. Signalbeschleunigung entfällt.'
         bars, score, hits, notes = op.inspect_row(row,book,now)
+        out['trading']=ts.calculate(row,bars,hits,book.get(ts.KEY))
         out.update(score=score,profile=profile,source=row.get('source','lokal berechnet' if score is not None else 'kein vergleichbarer Analysepreis oder Score'))
         out.update(from_hits(bars,hits), hits=hits, notes=notes, unit=p['currency'], close=bars[-1]['close'])
     except ValueError as exc:
@@ -95,6 +97,7 @@ def brief(data, package, name):
     if (not package['available'] or package['stale'] or package['basis_date'] != data['day']
             or package['ticker'].strip().upper() != data['ticker']):
         return start+'Keine gemeinsame aktuelle Tagesbasis.'
+    if data.get('trading'):start+='Trading-Score '+ts.label(data['trading'],name)+' · '
     plan = data['plans'].get(name)
     if not plan:
         return start+'Kein passender Hinweis auf der geprüften Tagesbasis.'
@@ -159,6 +162,7 @@ def render(st, data):
         st.caption(f"{data['ticker']} · Tagesschluss am {data['day']} bei {fmt(data['close'])} {data['unit']} · Die Zahl neben der Priorität zählt unabhängige Signalgruppen. Keine Einstiegsfreigabe.")
         score = '–' if data['score'] is None else fmt(data['score'])+'/100'
         st.write(f"Live-Score {score} · Charttechnik · {data['profile']} · {data['source']}")
+        ts.explain(st,data.get('trading'))
         rows = []
         for name,w in data['priorities'].items():
             plan = data['plans'].get(name,{})
@@ -188,3 +192,7 @@ def render(st, data):
                 else:
                     op.render_outcomes(st,data['book'],'single_dy','Aktie, Analysezeitraum und Live-Profil')
             history()
+        @st.fragment
+        def score_history():
+            ts.outcomes(st,data['book'].get(ts.KEY),'ea_single')
+        score_history()

@@ -1,0 +1,35 @@
+CHSM v30.21ea · Gewichtete Trading-Scores
+
+Installation auf v30.21dz
+Projekt sichern. VERSION.txt, legacy_app.py und alle zehn Python-Dateien im Ordner modules gemeinsam ins bestehende Projekt übernehmen. Alle übrigen Dateien behalten. In Streamlit Cloud die Änderungen gemeinsam ins bestehende Repository übernehmen. Die Testdatei ist optional. Keine neuen Abhängigkeiten. Nach dem Neustart eine aktuelle Analyse ausführen.
+
+Wo finde ich die Scores?
+• Sofortanalyse unter dem Chart bei den experimentellen Chancen und im Kurzfazit. „Was beeinflusst die Trading-Scores?“ zeigt Stärken, Schwächen, Einzelpunkte und Gewichte.
+• Live-Screener direkt nach dem Ticker. Über „Priorität oder Score sortieren“ numerisch nach Punktzahl oder Veränderung sortieren. Im Kurzfrist- und Swing-Filter sind Mindestwerte von 60, 75 oder 85 Punkten möglich. Beide Filter gelten gemeinsam. Für alle Ampelfarben den Grün/Gelb-Filter ausschalten.
+• Kandidaten-Radar mit separaten Tabellen für Radar-Light und Vollanalyse. Die neuen Vorauswahloptionen Kurzfrist-Score und Swing-Score priorisieren die höchsten Punktzahlen für die begrenzten Vollanalysen. Die bisherigen drei Modi bleiben erhalten. Nur die Anzeige nach Spalten zu sortieren ändert die Auswahl nicht. Auch im Suchstil Chartmuster stehen die Scores zur Verfügung.
+• Risiko-Rechner mit Sortierung und Erläuterung zur gewählten Aktie. Er nutzt die Erfolgskontrolle der gesamten gewählten Watchlist. Keine zusätzliche Speicherung beim Durchrechnen. Die zulässigen Kandidaten, Risikobudgets und Einstiegssperren bleiben unverändert.
+
+Lesart
+Kurzfrist für 1–7 Handelstage, Swing für 1–4 Wochen. Beide Scores sind experimentelle Orientierungshilfen. Kein Score ist eine Gewinnwahrscheinlichkeit oder Kaufempfehlung.
+85–100 violett, 75–84 grün, 60–74 gelb, 45–59 weiß, 30–44 orange, 0–29 rot.
+Δ in Punkten zum ersten erfassten Score des letzten früheren verfügbaren Handelstags innerhalb der verwendeten Kursreihe. Δ – bedeutet, dass ein Vergleich fehlt. Ein erneuter Lauf am selben Tag ersetzt die erste Messung nicht. Die heutige Anzeige kann sich bei aktualisierten Daten ändern. Protokolle laufen getrennt nach Bereich und dessen bestehendem Profil. Daher können Vergleichstage und Veränderungen abweichen.
+
+Gewichte in Prozent für Kurzfrist / Swing
+Momentum und Beschleunigung 20 / 10
+Frühe Drehung 15 / 10
+Experimentelle Signalgruppen 15 / 15
+Chartformationen 10 / 15
+Volumen und Akkumulation 10 / 10
+Unterstützung und Fokus 10 / 10
+Trendstruktur 5 / 15
+Relative Stärke 5 / 5
+Timing und CRV 10 / 10
+
+Die Berechnung verwendet validierte abgeschlossene Tageskerzen. Sie bewertet u. a. die ATR-bezogene Kursdynamik, RSI-Veränderung, frische und nahe Formationen beider Richtungen, Volumenverteilung, Trendstruktur und Indexvergleich. Innerhalb der experimentellen Gruppe zählt jede Signalfamilie einmal. Kombinationen ergeben keine Zusatzstimme. Die Kategorien können korrelieren. Der Abstand über MA10 bzw. MA20 kann bei Überdehnung bis zu 20 Punkte kosten. Ein unbekanntes CRV erhält keinen CRV-Bonus. Ohne nahes Setup ist Timing auf 25 von 100 Teilpunkten gesetzt. Unvollständige Volumen- und Indexreihen entfallen als eigene Bereiche, verbleibende Gewichte werden normiert. Ein Stern kennzeichnet reduzierte Abdeckung. Ohne prüfbare Kursbasis erscheint keine Punktzahl. Die Abdeckung bezieht sich auf einbezogene Gewichte, nicht auf die Vollständigkeit jeder einzelnen Teilregel.
+
+Radar-Light nutzt ausschließlich vorhandene Vergleichsdaten und eine Näherung aus Tiefpunkten, Durchschnitten und Fibonacci-Marken. Diese Näherung greift auch in anderen Ansichten, wenn vollständige Fokus-Zonen fehlen. Die Vollanalyse verwendet ihre eigenen Tagesdaten und vorhandenen Fokus-Zonen. Abweichungen zwischen Vorscan und Vollanalyse sind möglich. Score-Veränderungen können auch durch veränderte Datenabdeckung entstehen.
+
+Erfolgskontrolle
+Die Auswertung beginnt mit neuen Analysen nach dem Update. Pro Aktie, Bereich und Handelstag zählt die erste gültige Messung, auch ohne aktives Setup. Spätere Scans ergänzen Kurse nach 1, 3, 5, 10 und 20 Handelstagen. Ehemalige Radar-Finalisten können über spätere Vorscans ausgewertet werden. Median der Kursänderung und positive Anteile berücksichtigen Modellkosten. Der Rückgang misst das tiefste Folgetief relativ zum Ausgangsschluss, maximal null. Fehlende Folgedaten bleiben offen. Überlappungen sind möglich. Kein Hintergrundabruf. Keine Nachbildung tatsächlich gehandelter Positionen.
+
+Offline-Prüfung mit synthetischen Kursen und Streamlit AppTest. Keine Cloud-Installation, keine Abfrage von Yahoo und keine Aussage über die Rendite der Gewichtungen.

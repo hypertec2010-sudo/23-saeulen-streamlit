@@ -87,6 +87,10 @@ def calculate(row,bars,hits,history=None):
         momentum=clip(50+(20*(p-c[-1-n])+8*(p-2*c[-1-n]+c[-1-2*n]))/(atr*sqrt(n)))
         pattern=formation(row['__chart_patterns'].get('patterns',[]),dates,p,atr,short)
         w=weights.assess({'signals':hits},field)
+        reps=weights.representatives({'signals':hits},field)
+        level,floor,target=weights.levels(reps)
+        result.setdefault('evidence',{})[name]=dict(level=level,floor=floor,target=target,
+            signals=[dict(kind=x['kind'],why=x.get('why','')) for x in reps])
         signals=clip(20+19*w['count']+9*w['green'])
         if w['count']:
             limit=min(2 if short else 5,100*atr/p*(1 if short else 2))
@@ -128,7 +132,7 @@ def observe(history, pending, row, bars, score, now):
     if not score:return
     day=score['day']
     history.setdefault(t+'|'+day,dict(ticker=t,day=day,seen=now.isoformat(),close=bars[-1]['close'],
-                        results={},low={},coverage=score['coverage'],**{name:score[name] for name in W}))
+                        results={},low={},model_rr=score['rr'],coverage=score['coverage'],**{name:score[name] for name in W}))
 
 
 def report(history,n,cost):

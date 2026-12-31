@@ -110,18 +110,15 @@ def _navigate(st, tickers):
 def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_loader,
                            positions_loader, queue_watchlist, model_version=radar.RADAR_VERSION,
                            clock=radar.utcnow, pattern_provider_factory=None):
-    st.subheader("Kandidaten-Radar \u00b7 Ideen entdecken")
-    st.caption(f"Radar {radar.RADAR_VERSION} \u00b7 Beobachtungsidee \u2192 Watchlist \u2192 frischer Live-Scan \u2192 Paketplanung")
-    from .pattern_watch_ui import render_optional_watcher
-    render_optional_watcher(st,manager=storage,provider_factory=pattern_provider_factory,navigate=_navigate)
+    st.subheader("Kandidaten-Radar · Trading-Dashboard")
     maps = get_universe_map()
-    c1, c2, c3 = st.columns([1.5, 1, 1])
+    c1, c2, c3, c4 = st.columns([1.5, 1, .9, 1.2])
     with c1:
         universe = _select(st, "Kandidatenliste", list(maps) + ["Eigene Liste"], "radar_v3021_universe", st.session_state.get("radar_universe", "US Tech"))
     with c2:
         style = _select(st, "Suchprofil", list(radar.STYLES), "radar_v3021_style", st.session_state.get("radar_screening_style", "Leader"))
     with c3:
-        limit = _select(st, "Karten anzeigen", [5, 10, 15, 20], "radar_v3021_limit", 5)
+        limit = _select(st, "Sichtbare Zeilen", [5, 10, 15, 20], "radar_v3021_limit", 5)
     st.session_state["radar_universe"] = universe
     st.session_state["radar_screening_style"] = style
     if style == "Chartmuster":
@@ -137,6 +134,9 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         entries = [e.strip() for e in re.split(r"[\n,;]+", custom) if e.strip()]
     else:
         entries = list(maps[universe][0])
+    from .pattern_watch_ui import render_optional_watcher
+    with st.expander("Muster-Wächter",expanded=bool(st.session_state.get("pattern_watch_enabled_cs"))):
+        render_optional_watcher(st,manager=storage,provider_factory=pattern_provider_factory,navigate=_navigate)
     with st.expander("\u2139\ufe0f Suchprofil, Kandidatenliste & Methodik", expanded=False):
         st.write("Feste Ausgangslisten, keine vollst\u00e4ndige oder laufend gepflegte Marktsuche. "
                  "Bezeichnungen wie Small/Mid Cap sind Suchlisten, keine aktuellen Gr\u00f6\u00dfenfilter.")
@@ -169,8 +169,9 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         )
     profile = "Klassisch"
     if style != "Chartmuster":
-        profile = _select(st, "Radar-Light · Vorauswahl", ["Klassisch", "Kurzfrist", "Swing", "Kurzfrist-Score", "Swing-Score"], "radar_dr_profile", "Klassisch")
-        st.caption("Die beiden Score-Optionen wählen nach gewichtetem Trading-Score aus. Klassisch sortiert nach Light-Score. Kurzfrist und Swing bevorzugen mehrere verschiedene Signalarten auf aktueller Tagesbasis. Vier oder mehr haben höchste Priorität, gefolgt von drei und zwei mit mindestens einem grünen Hinweis. Freie Plätze gehen an die nächsten Light-Scores. Die Vollanalyse behält ihre eigene Reihenfolge.")
+        with c4:
+            profile = _select(st, "Radar-Light · Vorauswahl", ["Klassisch", "Kurzfrist", "Swing", "Kurzfrist-Score", "Swing-Score"], "radar_dr_profile", "Klassisch")
+        st.caption("Vorauswahl für den nächsten Scan. Die vier Bestenlisten unten nutzen gemeinsam den gespeicherten Scan.")
     key = radar.request_key(universe, style, entries, model_version, profile)
     owner = radar.text(getattr(storage, "user_id", None), "no-user")
     session_key = "radar_v3021_result_" + owner + "_" + key
@@ -179,7 +180,8 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         payload = radar.load_snapshot(storage, key)
         if payload:
             st.session_state[session_key] = payload
-    if st.button("Gespeicherten Scan neu laden (ohne Analyse)", key="radar_v3021_reload"):
+    start_button, reload_button=st.columns(2)
+    if reload_button.button("Gespeicherten Scan laden", key="radar_v3021_reload"):
         saved = radar.load_snapshot(storage, key)
         if saved is not None:
             payload = saved
@@ -187,7 +189,7 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             st.session_state.pop(session_key + "_save", None)
         else:
             st.info("Kein passender benutzerbezogener Scan gespeichert. Der Sitzungsstand bleibt unveraendert.")
-    if st.button("Kandidatenliste jetzt scannen", key="radar_v3021_run", type="primary", disabled=not entries):
+    if start_button.button("Kandidatenliste jetzt scannen", key="radar_v3021_run", type="primary", disabled=not entries):
         bar = st.progress(0.0)
         status_line = st.empty()
         fresh = None
@@ -280,31 +282,47 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             storage_status = {}
         if storage_status.get("degraded") or str(storage_status.get("last_backend", "")).startswith("local"):
             st.warning("Radar aus lokalem Ersatzspeicher; dauerhafte Cloud-Speicherung nicht bestaetigt.")
+    if payload is None and model_version=="v30.21eb":
+        previous_key=radar.request_key(universe,style,entries,"v30.21ea",profile)
+        payload=radar.load_snapshot(storage,previous_key)
+        if payload:
+            st.caption("Gespeicherter Scan aus v30.21ea. Neue Detailmarken kommen beim nächsten regulären Scan hinzu.")
     if payload is None:
         st.info("F\u00fcr diese Liste und dieses Profil liegt noch kein neuer Radar-Scan vor. "
                 "Einmal bewusst scannen. Alte gemeinsame JSON-Snapshots werden aus Sicherheitsgr\u00fcnden "
                 "nicht automatisch einem Nutzer zugeordnet; Watchlists und Trades bleiben erhalten.")
         return
     fresh, freshness_text = radar.snapshot_freshness(payload, now=clock(), max_scan_hours=max_age)
-    st.write(f"**Scanstand:** {payload['completed_at']} · {payload['scan_id']} · Quelle: {payload['source']}")
-    if payload.get("provider_strategy") == "radar-light -> full-analysis":
-        st.caption(
-            f"Provider-Schutz: Radar-Light {int(payload.get('light_processed', 0) or 0)}/{int(payload.get('light_requested', 0) or 0)} "
-            f"· Vollanalyse {int(payload.get('processed', 0) or 0)}/{int(payload.get('requested', 0) or 0)}."
-        )
-    if fresh:
-        st.caption(freshness_text)
-    else:
-        st.warning(freshness_text + " Historische Ideen bleiben lesbar, aber nicht als aktueller Einstieg bezeichnet.")
+    st.caption(f"Scan vom {payload['completed_at'][:10]} · {payload.get('light_processed',0)} im Vorscan · {len(payload['rows'])} Ergebnisse · {freshness_text}")
+    if not fresh:
+        st.warning("Historischer Scan. Keine aktuelle Einstiegsprüfung.")
+    if payload.get("light_errors") or payload.get("errors"):
+        st.caption(f"{len(payload.get('light_errors',[]))} Fehler im Vorscan und {len(payload['errors'])} in der Analyse. Details unter Diagnose und Export.")
+    if payload.get('signals_saved') is False:
+        st.warning("Erfolgskontrolle für diesen Scan nicht sicher gespeichert.")
+    from . import radar_dashboard as dashboard
     from . import radar_scores as _scores_ea
-    _scores_ea.render(st,storage,payload,clock(),fresh)
     if payload.get("provider_strategy") == "whole-universe-patterns":
+        _scores_ea.render(st,storage,payload,clock(),fresh)
         from .radar_patterns import render_pattern_radar
         render_pattern_radar(st, payload, fresh=fresh, limit=limit, navigate=_navigate, manager=storage)
         return
-    if payload.get("light_profile"):
-        from .radar_opportunities import render as render_light
-        render_light(st, storage, payload, clock(), fresh)
+    section=st.radio("Radar-Ansicht",dashboard.SECTIONS,horizontal=True,key="eb_section",label_visibility="collapsed")
+    if section=="Erfolgskontrolle":
+        dashboard.performance(st,storage,payload)
+        if payload.get("light_profile"):
+            with st.expander("Bisherige Signalauswertung und Vorauswahl"):
+                from .radar_opportunities import render as render_light
+                render_light(st,storage,payload,clock(),fresh)
+        return
+    if section=="Chartmuster":
+        from .radar_setup_audit import render_audit
+        render_audit(st,payload)
+        if payload.get("light_profile"):
+            from .radar_opportunities import render as render_light
+            render_light(st,storage,payload,clock(),fresh)
+        st.caption("Für sechs Formationen im gesamten Universum das Suchprofil Chartmuster wählen.")
+        return
     wl_rows, wl_failed = _records(watchlists_loader)
     catalog, catalog_failed = _records(catalog_loader)
     try:
@@ -316,112 +334,129 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         st.warning("Bestandsabgleich unvollst\u00e4ndig: 'neu' ist nicht best\u00e4tigt. Watchlist/Positionen separat pr\u00fcfen.")
     watched, held, pending = radar.known_tickers(wl_rows, positions, st.session_state.get("pending_watchlist_adds_v228", []))
     rows = radar.view_rows(payload, now=clock(), max_scan_hours=max_age)
-    counts = Counter(r["status"] for r in rows)
-    cs = st.columns(5)
-    for col, label, value in zip(
-        cs,
-        ("Ausgewertet", "Live-Pr\u00fcfung m\u00f6glich", "Trigger abwarten", "Beobachten / kein Trade-Plan", "Gesperrt / Daten fehlen"),
-        (f"{len(rows)}/{payload['requested']}", counts[radar.READY], counts[radar.NEAR], counts[radar.NO_PLAN], counts[radar.BLOCKED]),
-    ):
-        col.metric(label, value)
-    if not fresh:
-        st.write(f"**Historische Beobachtungen: {len(rows)}. Keine aktuelle Radar-Freigabe.**")
+    if section=="Chancen" and payload.get("preselection"):
+        picks=dashboard.dashboard(st,payload,rows,clock(),fresh,limit,watched|held|pending)
+        if not picks:return
+        focus=picks[0]
+        if focus['full']:
+            with st.expander("Vollanalyse und bisherige Qualitätsnote"):
+                t=focus['ticker']
+                render_result_card(st,focus['full'],"Offene Position" if t in held else "Auf Watchlist" if t in watched else "Vorgemerkt" if t in pending else "Bestand ungeprüft" if wl_failed or positions_failed else "Neu im erfassten Bestand")
+        all_tickers=[x['ticker'] for x in picks if x['full']]
+        if not focus['full']:
+            if st.button("Vorscan in Sofortanalyse laden",key="eb_open_light"):
+                _navigate(st,[focus['ticker']])
+        if not all_tickers:return
+        selected=st.multiselect("Vollanalysen für Watchlist oder Sofortanalyse",all_tickers,
+                default=[focus['ticker']] if focus['full'] else [],key="eb_actions_"+str(payload["scan_id"])+"_"+focus["ticker"])
     else:
-        st.write(
-            f"Weitere Beobachtungsideen: {counts[radar.WATCH]} · Vollanalyse-Fehler: {len(payload['errors'])} "
-            f"· Radar-Light-Ausfälle: {len(payload.get('light_errors') or [])}"
-        )
-    if payload.get("light_errors"):
-        with st.expander(f"Radar-Light: {len(payload.get('light_errors') or [])} nicht vorselektierbare Werte", expanded=False):
-            _render_error_diagnostics(st, payload.get("light_errors") or [], title="Radar-Light-Fehlerdetails", expanded=False)
-    if payload["errors"]:
-        st.warning("Nicht auswertbar: " + ", ".join(e["ticker"] for e in payload["errors"]))
-        _render_error_diagnostics(st, payload["errors"], title="Abfragefehler im Detail", expanded=False)
-    from .radar_setup_audit import render_audit
-    render_audit(st, payload)
-    mtf_missing = sum(not r.get("mtf_available") for r in rows)
-    wave_missing = sum(not r.get("wave_available") for r in rows)
-    coverage_missing = sum(r.get("coverage") is None for r in rows)
-    if coverage_missing:
-        st.warning(f"Datenabdeckung unbekannt: {coverage_missing}/{len(rows)} Wert(e).")
-    no_plan_rows = [r for r in rows if r.get("status") == radar.NO_PLAN]
-    if no_plan_rows:
-        symbols = [r["ticker"] for r in no_plan_rows]
-        st.write(f"**Trade-Plan noch nicht erzeugt ({len(no_plan_rows)}):** "
-                 + ", ".join(symbols[:15]) + (" ..." if len(symbols) > 15 else "")
-                 + " \u00b7 Setup noch nicht valide; fehlende Entry-/Stop-/CRV-Werte gelten hier nicht als Datenfehler.")
-    gate_counts = Counter(g for r in rows for g in r.get("gates", []))
-    for reason, count in gate_counts.most_common(3):
-        symbols = [r["ticker"] for r in rows if reason in r.get("gates", [])]
-        st.write(f"**{_md(reason)} ({count}):** " + ", ".join(symbols[:15]) + (" ..." if len(symbols) > 15 else ""))
-    with st.expander("Scan-Details, vollst\u00e4ndige Ergebnisse & Export", expanded=False):
-        if payload.get("provider_strategy") == "radar-light -> full-analysis":
-            st.write(
-                f"Radar-Light durchlaufen: {int(payload.get('light_processed', 0) or 0)}/{int(payload.get('light_requested', 0) or 0)}. "
-                f"Danach Vollanalyse: {payload['processed']}/{payload['requested']} vorselektierte Werte."
-            )
-            st.caption("Nur die Vollanalyse erzeugt die angezeigten CHSM-Kandidaten; der Light-Score ist keine Handelsnote.")
+        _scores_ea.render(st,storage,payload,clock(),fresh)
+        counts = Counter(r["status"] for r in rows)
+        cs = st.columns(5)
+        for col, label, value in zip(
+            cs,
+            ("Ausgewertet", "Live-Pr\u00fcfung m\u00f6glich", "Trigger abwarten", "Beobachten / kein Trade-Plan", "Gesperrt / Daten fehlen"),
+            (f"{len(rows)}/{payload['requested']}", counts[radar.READY], counts[radar.NEAR], counts[radar.NO_PLAN], counts[radar.BLOCKED]),
+        ):
+            col.metric(label, value)
+        if not fresh:
+            st.write(f"**Historische Beobachtungen: {len(rows)}. Keine aktuelle Radar-Freigabe.**")
         else:
-            st.write(f"Vollständig durchlaufen: {payload['processed']}/{payload['requested']}. "
-                     "Ausgewertet umfasst auch gesperrte Kandidaten; es bedeutet nicht kaufbar.")
-        if rows:
-            if mtf_missing == len(rows) and wave_missing == len(rows):
-                st.caption("Zusatzanalysen MTF/Welle: im schnellen Radar-Scan nicht aktiv.")
+            st.write(
+                f"Weitere Beobachtungsideen: {counts[radar.WATCH]} · Vollanalyse-Fehler: {len(payload['errors'])} "
+                f"· Radar-Light-Ausfälle: {len(payload.get('light_errors') or [])}"
+            )
+        if payload.get("light_errors"):
+            with st.expander(f"Radar-Light: {len(payload.get('light_errors') or [])} nicht vorselektierbare Werte", expanded=False):
+                _render_error_diagnostics(st, payload.get("light_errors") or [], title="Radar-Light-Fehlerdetails", expanded=False)
+        if payload["errors"]:
+            st.warning("Nicht auswertbar: " + ", ".join(e["ticker"] for e in payload["errors"]))
+            _render_error_diagnostics(st, payload["errors"], title="Abfragefehler im Detail", expanded=False)
+        from .radar_setup_audit import render_audit
+        render_audit(st, payload)
+        mtf_missing = sum(not r.get("mtf_available") for r in rows)
+        wave_missing = sum(not r.get("wave_available") for r in rows)
+        coverage_missing = sum(r.get("coverage") is None for r in rows)
+        if coverage_missing:
+            st.warning(f"Datenabdeckung unbekannt: {coverage_missing}/{len(rows)} Wert(e).")
+        no_plan_rows = [r for r in rows if r.get("status") == radar.NO_PLAN]
+        if no_plan_rows:
+            symbols = [r["ticker"] for r in no_plan_rows]
+            st.write(f"**Trade-Plan noch nicht erzeugt ({len(no_plan_rows)}):** "
+                     + ", ".join(symbols[:15]) + (" ..." if len(symbols) > 15 else "")
+                     + " \u00b7 Setup noch nicht valide; fehlende Entry-/Stop-/CRV-Werte gelten hier nicht als Datenfehler.")
+        gate_counts = Counter(g for r in rows for g in r.get("gates", []))
+        for reason, count in gate_counts.most_common(3):
+            symbols = [r["ticker"] for r in rows if reason in r.get("gates", [])]
+            st.write(f"**{_md(reason)} ({count}):** " + ", ".join(symbols[:15]) + (" ..." if len(symbols) > 15 else ""))
+        with st.expander("Scan-Details, vollst\u00e4ndige Ergebnisse & Export", expanded=False):
+            if payload.get("provider_strategy") == "radar-light -> full-analysis":
+                st.write(
+                    f"Radar-Light durchlaufen: {int(payload.get('light_processed', 0) or 0)}/{int(payload.get('light_requested', 0) or 0)}. "
+                    f"Danach Vollanalyse: {payload['processed']}/{payload['requested']} vorselektierte Werte."
+                )
+                st.caption("Nur die Vollanalyse erzeugt die angezeigten CHSM-Kandidaten; der Light-Score ist keine Handelsnote.")
             else:
-                st.caption(f"Zusatzanalysen: MTF verf\u00fcgbar {len(rows)-mtf_missing}/{len(rows)} \u00b7 "
-                           f"Welle verf\u00fcgbar {len(rows)-wave_missing}/{len(rows)}.")
-        for error in payload["errors"]:
-            st.write(f"{error['ticker']}: {error['reason']}")
-        for note in payload["resolution"]:
-            st.write(f"{note['input']}: {note['action']} \u2014 {note['detail']}")
+                st.write(f"Vollständig durchlaufen: {payload['processed']}/{payload['requested']}. "
+                         "Ausgewertet umfasst auch gesperrte Kandidaten; es bedeutet nicht kaufbar.")
+            if rows:
+                if mtf_missing == len(rows) and wave_missing == len(rows):
+                    st.caption("Zusatzanalysen MTF/Welle: im schnellen Radar-Scan nicht aktiv.")
+                else:
+                    st.caption(f"Zusatzanalysen: MTF verf\u00fcgbar {len(rows)-mtf_missing}/{len(rows)} \u00b7 "
+                               f"Welle verf\u00fcgbar {len(rows)-wave_missing}/{len(rows)}.")
+            for error in payload["errors"]:
+                st.write(f"{error['ticker']}: {error['reason']}")
+            for note in payload["resolution"]:
+                st.write(f"{note['input']}: {note['action']} \u2014 {note['detail']}")
+            from .radar_trade_style import describe
+            table = [{
+                "Rang": r.get("rank_at_discovery"), "Ticker": r["ticker"], "Name": r["name"],
+                "Status": r["status"], "Note": r["grade"], "Score": r["score"], "CRV": r["crv"],
+                "Zielherkunft": r["target_provenance"]["label"], "Kursdatum": r["quote_date"],
+                "Abdeckung": r["coverage"], "Sperren": "; ".join(r["gates"]),
+                "Trade-Plan": "; ".join(r.get("trade_plan_reasons", [])),
+                "Entry-Zone": r["entry_zone"], "Naechster Schritt": r["next_step"],
+                "Handelsstil": describe(r)["style"], "Zeithorizont": describe(r)["horizon"],
+                "Einstiegsreife": describe(r)["readiness"],
+            } for r in rows]
+            try:
+                st.dataframe(table, use_container_width=True, hide_index=True)
+            except Exception:
+                st.info("Detailtabelle nicht darstellbar; Textkarten und JSON-Export bleiben verfuegbar.")
+            st.download_button("Radar-Scan als JSON exportieren", data=json.dumps(radar.json_safe(payload), ensure_ascii=False, indent=2),
+                               file_name=payload["scan_id"] + ".json", mime="application/json", key="radar_v3021_export")
+        st.markdown("### Priorisierte Beobachtungskandidaten")
+        # Rank all rows before any display or status filter. No group can consume a
+        # hidden analytical limit before another group is evaluated.
+        include_known = st.checkbox("Bereits erfasste / vorgemerkte Werte mit anzeigen", value=False, key="radar_v3021_include_known")
+        eligible_view = rows if include_known else [r for r in rows if r["ticker"] not in watched | held | pending]
+        labels = ["Alle Ergebnisse"] + [v for v in (radar.READY, radar.NEAR, radar.NO_PLAN, radar.WATCH, radar.BLOCKED, radar.HISTORY) if any(r["status"] == v for r in eligible_view)]
+        status_filter = _select(st, "Ergebnisgruppe", labels, "radar_v3021_filter")
+        filtered = [r for r in eligible_view if status_filter == "Alle Ergebnisse" or r["status"] == status_filter]
         from .radar_trade_style import describe
-        table = [{
-            "Rang": r.get("rank_at_discovery"), "Ticker": r["ticker"], "Name": r["name"],
-            "Status": r["status"], "Note": r["grade"], "Score": r["score"], "CRV": r["crv"],
-            "Zielherkunft": r["target_provenance"]["label"], "Kursdatum": r["quote_date"],
-            "Abdeckung": r["coverage"], "Sperren": "; ".join(r["gates"]),
-            "Trade-Plan": "; ".join(r.get("trade_plan_reasons", [])),
-            "Entry-Zone": r["entry_zone"], "Naechster Schritt": r["next_step"],
-            "Handelsstil": describe(r)["style"], "Zeithorizont": describe(r)["horizon"],
-            "Einstiegsreife": describe(r)["readiness"],
-        } for r in rows]
-        try:
-            st.dataframe(table, use_container_width=True, hide_index=True)
-        except Exception:
-            st.info("Detailtabelle nicht darstellbar; Textkarten und JSON-Export bleiben verfuegbar.")
-        st.download_button("Radar-Scan als JSON exportieren", data=json.dumps(radar.json_safe(payload), ensure_ascii=False, indent=2),
-                           file_name=payload["scan_id"] + ".json", mime="application/json", key="radar_v3021_export")
-    st.markdown("### Priorisierte Beobachtungskandidaten")
-    # Rank all rows before any display or status filter. No group can consume a
-    # hidden analytical limit before another group is evaluated.
-    include_known = st.checkbox("Bereits erfasste / vorgemerkte Werte mit anzeigen", value=False, key="radar_v3021_include_known")
-    eligible_view = rows if include_known else [r for r in rows if r["ticker"] not in watched | held | pending]
-    labels = ["Alle Ergebnisse"] + [v for v in (radar.READY, radar.NEAR, radar.NO_PLAN, radar.WATCH, radar.BLOCKED, radar.HISTORY) if any(r["status"] == v for r in eligible_view)]
-    status_filter = _select(st, "Ergebnisgruppe", labels, "radar_v3021_filter")
-    filtered = [r for r in eligible_view if status_filter == "Alle Ergebnisse" or r["status"] == status_filter]
-    from .radar_trade_style import describe
-    styles = sorted({describe(r)["style"] for r in filtered})
-    style_filter = _select(st, "Handelsstil", ["Alle Handelsstile"] + styles, "radar_v3021_trade_style")
-    if style_filter != "Alle Handelsstile":
-        filtered = [r for r in filtered if describe(r)["style"] == style_filter]
-    st.write(f"**{len(filtered)} Treffer im Filter \u00b7 {min(limit, len(filtered))} Karten sichtbar**. "
-             f"Bereits erfasst/vorgemerkt im Scan: {sum(r['ticker'] in watched | held | pending for r in rows)}.")
-    if not filtered:
-        st.info("Keine Kandidaten in dieser Ansicht. Bereits erfasste Werte oder andere Ergebnisgruppe einblenden.")
-    for row in filtered[:limit]:
-        t = row["ticker"]
-        membership = "Offene Position" if t in held else "Bereits vorgemerkt" if t in pending else "Auf Watchlist" if t in watched else "Bestandsstatus ungepr\u00fcft" if wl_failed or positions_failed else "Neu im erfassten Bestand"
-        with st.container(border=True):
-            render_result_card(st, row, membership)
-            _score_ea = _scores_ea.current(row,clock(),fresh)
-            if _score_ea:
-                from . import trading_scores as _ts_ea
-                st.write(' · '.join(name+'-Score '+_ts_ea.label(_score_ea,name) for name in _ts_ea.W))
-    all_tickers = [r["ticker"] for r in filtered]
-    select_key = "radar_v3021_selected_" + key
-    if select_key in st.session_state:
-        st.session_state[select_key] = [t for t in st.session_state[select_key] if t in all_tickers]
-    selected = st.multiselect("Kandidaten bewusst ausw\u00e4hlen (alle Treffer des Filters)", all_tickers, default=[], key=select_key)
+        styles = sorted({describe(r)["style"] for r in filtered})
+        style_filter = _select(st, "Handelsstil", ["Alle Handelsstile"] + styles, "radar_v3021_trade_style")
+        if style_filter != "Alle Handelsstile":
+            filtered = [r for r in filtered if describe(r)["style"] == style_filter]
+        st.write(f"**{len(filtered)} Treffer im Filter \u00b7 {min(limit, len(filtered))} Karten sichtbar**. "
+                 f"Bereits erfasst/vorgemerkt im Scan: {sum(r['ticker'] in watched | held | pending for r in rows)}.")
+        if not filtered:
+            st.info("Keine Kandidaten in dieser Ansicht. Bereits erfasste Werte oder andere Ergebnisgruppe einblenden.")
+        for row in filtered[:limit]:
+            t = row["ticker"]
+            membership = "Offene Position" if t in held else "Bereits vorgemerkt" if t in pending else "Auf Watchlist" if t in watched else "Bestandsstatus ungepr\u00fcft" if wl_failed or positions_failed else "Neu im erfassten Bestand"
+            with st.container(border=True):
+                render_result_card(st, row, membership)
+                _score_ea = _scores_ea.current(row,clock(),fresh)
+                if _score_ea:
+                    from . import trading_scores as _ts_ea
+                    st.write(' · '.join(name+'-Score '+_ts_ea.label(_score_ea,name) for name in _ts_ea.W))
+        all_tickers = [r["ticker"] for r in filtered]
+        select_key = "radar_v3021_selected_" + key
+        if select_key in st.session_state:
+            st.session_state[select_key] = [t for t in st.session_state[select_key] if t in all_tickers]
+        selected = st.multiselect("Kandidaten bewusst ausw\u00e4hlen (alle Treffer des Filters)", all_tickers, default=[], key=select_key)
     from .radar_watch_handoff import render_handoff
     render_handoff(st, payload, selected, storage=storage, holdings_known=not positions_failed and not wl_failed,
                    held=held, now=clock(), max_scan_hours=max_age)

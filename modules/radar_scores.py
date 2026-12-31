@@ -27,7 +27,13 @@ def complete(items,records,book,now,fallback=None):
             bars,_,hits,_=op.inspect_row(row,book,now)
             score=ts.calculate(row,bars,hits,history)
             item['trading']=score
+            ident=ticker+'|'+bars[-1]['date']
+            first=ident not in history
             ts.observe(history,pending,row,bars,score,now)
+            if first and ident in history and 'rr_package' in item and 'model_rr' in history[ident]:
+                from .radar_dashboard import ratios
+                current,entry=ratios(item)
+                history[ident]['technical_rr']={'Jetzt':current,'Entry':entry}
             seen.add(ticker)
         except (KeyError,ValueError,TypeError,IndexError,OverflowError):
             continue

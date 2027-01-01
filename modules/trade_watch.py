@@ -58,10 +58,15 @@ def session_bounds(day, market):
             return None
         return (pd.Timestamp(f"{day} 09:30", tz="America/New_York").tz_convert("UTC"),
                 close_at(day).tz_convert("UTC"))
-    if market == "XETRA" and day.weekday() < 5:
-        # Conservative time window, not a complete Xetra holiday calendar.
-        return (pd.Timestamp(f"{day} 09:00", tz="Europe/Berlin").tz_convert("UTC"),
-                pd.Timestamp(f"{day} 17:30", tz="Europe/Berlin").tz_convert("UTC"))
+    if market == "XETRA":
+        # Local import avoids a circular import with watch_setups.
+        from modules.chart_markets import calendar
+        schedule = calendar("XETR", day.year).schedule
+        stamp = pd.Timestamp(day)
+        if stamp not in schedule.index:
+            return None
+        row = schedule.loc[stamp]
+        return row["open"], row["close"]
     return None
 
 

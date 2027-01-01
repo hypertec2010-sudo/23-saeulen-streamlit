@@ -2,7 +2,7 @@
 
 Calendar source: exchange_calendars 4.13.3 (local rules, no network).
 Yahoo suffix reference: https://help.yahoo.com/kb/account/SLN2310.html
-US and Xetra retain their existing daily cutoff for compatibility. Additional
+US uses the existing calendar. Xetra uses the XETR schedule via session_bounds. Additional
 markets require a verified calendar; there is no weekday-only fallback.
 """
 from functools import lru_cache
@@ -62,7 +62,7 @@ def metadata(market):
     spec=LEGACY.get(market) or next((v for v in MARKETS.values() if v[0]==market),None)
     if spec is None:raise ValueError('Börsenplatz unbekannt.')
     return dict(market=market,market_name=spec[1],timezone=spec[2],calendar=spec[0],
-                calendar_version='bestehende US-/Xetra-Regeln' if market in LEGACY else 'exchange_calendars '+CALENDAR_VERSION)
+                calendar_version='bestehende US-Regeln' if market == 'US' else 'exchange_calendars '+CALENDAR_VERSION)
 
 
 @lru_cache(maxsize=96)
@@ -72,7 +72,7 @@ def calendar(market,year):
     try:
         import exchange_calendars as xcals
     except ImportError as exc:
-        raise ValueError('Für weitere Börsen fehlt exchange-calendars. Abhängigkeiten aus requirements.txt installieren.') from exc
+        raise ValueError('Für Xetra und weitere Börsen fehlt exchange-calendars. Abhängigkeiten aus requirements.txt installieren.') from exc
     if xcals.__version__!=CALENDAR_VERSION:
         raise ValueError('Börsenkalender-Version passt nicht. requirements.txt installieren (exchange-calendars '+CALENDAR_VERSION+').')
     try:

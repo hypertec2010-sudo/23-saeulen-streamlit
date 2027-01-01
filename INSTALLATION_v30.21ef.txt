@@ -1,0 +1,17 @@
+CHSM v30.21ef · Xetra-Handelstage im Radar
+
+Installation auf v30.21ee
+Projekt sichern. VERSION.txt und die vier Dateien im Ordner modules gemeinsam mit denselben Pfaden übernehmen. Alle übrigen Dateien behalten. Die Datei in tests ist optional. Bei Streamlit Cloud die Änderungen gemeinsam ins bestehende Repository übernehmen. Der benötigte lokale Kalender exchange-calendars==4.13.3 steht bereits in requirements.txt.
+
+Nach dem Update
+Einmal die deutsche Liste mit der kombinierten Vorauswahl neu scannen. Ein vorher gespeicherter Scan behält seine damalige Auswahl und fehlende Scores. Die alten Ergebnisse enthalten nicht durchgängig alle Daten für eine vollständige Neuberechnung. Das Update startet keine Abrufe. Der manuelle Scan kostet die üblichen Abfragen, die Kalenderprüfung selbst benötigt keinen Netzwerkzugriff.
+
+Kontrolle im Radar
+Im Gesamtüberblick steht der letzte abgeschlossene Xetra-Handelstag nach dem bestehenden Datenpuffer von 30 Minuten. Die Anzahl passender Tagesreihen und ggf. abweichende Daten erscheinen daneben. Die Tagesbasis allein garantiert noch keinen Score. Zu kurze, unvollständige oder verspätete Daten bleiben prüfpflichtig.
+
+Ursache
+Bisher galten für Xetra alle Wochentage von Montag bis Freitag als Sitzungen. Jetzt liefert der XETR-Kalender die regulären Handelszeiten, Feiertage und verkürzten Sitzungen. Die gemeinsame Funktion session_bounds wird auch in der Erfolgskontrolle, bei der Prüfung von Handelsideen und in der Pie-Bewertung verwendet. Sie aktiviert keine Überwachung. US-Regeln, Score-Schwellen, maximale Zahl der Vollanalysen und CRV-Regeln bleiben unverändert.
+
+Der letzte Handelstag 2026 war der 30. Dezember. Nach der Schlussauktion ab 14 Uhr und dem Datenpuffer ist ab 14.30 Uhr Berliner Zeit die Tageskerze vom 30. Dezember maßgeblich, bis am 4. Januar 2027 um 18 Uhr die neue abgeschlossene Tagesbasis erwartet wird.
+
+Offline mit synthetischen Testkursen geprüft. Kein Zugriff auf produktive Watchlists, Cloud-Installation oder Yahoo-Kurse.

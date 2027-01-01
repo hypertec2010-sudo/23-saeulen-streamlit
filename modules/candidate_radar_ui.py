@@ -315,14 +315,17 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             storage_status = {}
         if storage_status.get("degraded") or str(storage_status.get("last_backend", "")).startswith("local"):
             st.warning("Radar aus lokalem Ersatzspeicher; dauerhafte Cloud-Speicherung nicht bestaetigt.")
-    previous_versions = {"v30.21ee":["v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
-    if payload is None and (profile!=COMBINED or model_version=="v30.21ee"):
+    previous_versions = {"v30.21ef":["v30.21ee","v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ee":["v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
+    if payload is None and (profile!=COMBINED or model_version in ("v30.21ee","v30.21ef")):
         for version in previous_versions.get(model_version, []):
-            if profile==COMBINED and version!="v30.21ed":continue
+            if profile==COMBINED and version not in ("v30.21ee","v30.21ed"):continue
             previous_key=radar.request_key(universe,style,entries,version,profile)
             payload=radar.load_snapshot(storage,previous_key)
             if payload:
-                st.caption(f"Gespeicherter Scan aus {version}. Neue Detailmarken kommen beim nächsten regulären Scan hinzu.")
+                if any(str(t).upper().endswith(".DE") for t in entries):
+                    st.info(f"Gespeicherter Scan aus {version} mit den früheren Xetra-Regeln. Einmal neu scannen, um die Tagesbasis und die Vorauswahl zu aktualisieren.")
+                else:
+                    st.caption(f"Gespeicherter Scan aus {version}.")
                 break
     if payload is None and profile==COMBINED:
         st.info("Für die kombinierte Auswahl einmal die Kandidatenliste scannen. Ältere Scans findest du unter ihrer bisherigen Vorauswahl.")

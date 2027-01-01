@@ -1,0 +1,16 @@
+CHSM v30.21ee · Radar-Überblick und Schwellenvergleich
+
+Installation auf v30.21ed
+Projekt sichern. VERSION.txt und die drei Dateien im Ordner modules gemeinsam mit denselben Pfaden übernehmen. radar_review.py ist neu. Übrige Dateien behalten. Die Datei in tests ist optional. Bei Streamlit Cloud die Änderungen gemeinsam ins vorhandene Repository übernehmen. Keine neuen Abhängigkeiten.
+
+Kandidaten-Radar
+Der Überblick über den regulären Radar-Scan steht vor den Ansichtsfiltern. Der reine Chartmuster-Suchlauf bleibt separat. Ein passender gespeicherter Scan aus v30.21ed lässt sich weiter anzeigen. Historische Daten werden nicht als aktuelle Chancen gewertet. Je Aktie hat die Vollanalyse Vorrang. Die Übersicht zeigt auch fehlende Vergleiche, Teilbewertungen, nahe Muster und wichtige Gründe, warum trotz mindestens 75 Punkten Grün oder Violett ausbleibt.
+
+Erfolgskontrolle
+Zuerst Radar-Light für die breite Liste prüfen. Danach lassen sich die vorausgewählten Vollanalysen separat betrachten. Die gespeicherten Beobachtungen gehören zur selben Liste, Symbolzusammensetzung und demselben Suchprofil. Wechsel der Vorauswahl innerhalb dieses Profils können sich in der Vollanalyse mischen. Die Ergebnisse sind für den gewählten Zeitraum als CSV exportierbar.
+
+Die Schwellenprüfung vergleicht 50–59 mit 60–69 sowie 65–74 mit 75–84. Standard sind 5 Handelstage für Kurzfrist, 10 für Swing und 10 Basispunkte Modellkosten. Die Häufigkeit ab Schwelle bezieht sich auf alle erfassten gültigen Scores. Für den Leistungsvergleich zählen nur Tage mit beiden Gruppen bei gleicher prozentualer Datenabdeckung und gültigen Folge- und Tiefkursen. Ausgewiesen werden Mediane über die Starttage, bei mehreren Abdeckungsstufen zunächst der Median der Gruppenkennzahlen je Tag.
+
+Die untere Gruppe gilt als Hinweis auf eine möglicherweise zu strenge Schwelle, wenn ihr Netto positiv ist und sie bei Medianrendite, positivem Anteil und Rückgang mindestens so gut abschneidet. Mindestumfang je Seite sind 30 Fälle, 5 verschiedene Aktien und 10 gemeinsame Starttage. Das sind gewählte Orientierungswerte. Überschneidungen, Branchenkonzentration und Marktphasen schränken die Aussagekraft ein. Es handelt sich um beobachtete Kursverläufe ohne simulierte Kauf- oder Verkaufsentscheidungen.
+
+Keine Änderungen an Scores, Risikoregeln, Vorauswahl oder Kursabrufen. Spätere reguläre Scans ergänzen die Folgedaten. Keine zusätzlichen Yahoo-Anfragen. Offline mit synthetischen Testdaten geprüft. Die persönlichen Verlaufsdaten werden erst im laufenden Tool ausgewertet.

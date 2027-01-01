@@ -225,8 +225,10 @@ def performance(st,storage,payload):
     except Exception:
         st.warning('Erfolgskontrolle derzeit nicht lesbar.')
         return
-    stage=st.radio('Auswertung',['Vollanalyse','Radar-Light'],horizontal=True,key='eb_stage')
+    stage=st.radio('Auswertung',['Radar-Light','Vollanalyse'],horizontal=True,key='eb_stage')
     history=book.get(ts.FULL if stage=='Vollanalyse' else ts.KEY,{})
+    from .radar_review import render_check
+    render_check(st,history,stage)
     ts.outcomes(st,history,'eb_'+stage)
     st.markdown('#### Ergebnisse nach CRV')
     basis=st.radio('CRV-Basis',['Jetzt','Entry','Modell'],horizontal=True,key='eb_rr_basis') if stage=='Vollanalyse' else 'Modell'

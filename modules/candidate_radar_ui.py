@@ -315,9 +315,10 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             storage_status = {}
         if storage_status.get("degraded") or str(storage_status.get("last_backend", "")).startswith("local"):
             st.warning("Radar aus lokalem Ersatzspeicher; dauerhafte Cloud-Speicherung nicht bestaetigt.")
-    previous_versions = {"v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
-    if payload is None and profile!=COMBINED:
+    previous_versions = {"v30.21ee":["v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
+    if payload is None and (profile!=COMBINED or model_version=="v30.21ee"):
         for version in previous_versions.get(model_version, []):
+            if profile==COMBINED and version!="v30.21ed":continue
             previous_key=radar.request_key(universe,style,entries,version,profile)
             payload=radar.load_snapshot(storage,previous_key)
             if payload:
@@ -346,6 +347,9 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         from .radar_patterns import render_pattern_radar
         render_pattern_radar(st, payload, fresh=fresh, limit=limit, navigate=_navigate, manager=storage)
         return
+    if payload.get("preselection"):
+        from .radar_review import render_summary
+        render_summary(st,payload,radar.view_rows(payload,now=clock(),max_scan_hours=max_age),clock(),fresh)
     section=st.radio("Radar-Ansicht",dashboard.SECTIONS,horizontal=True,key="eb_section",label_visibility="collapsed")
     if section=="Erfolgskontrolle":
         dashboard.performance(st,storage,payload)

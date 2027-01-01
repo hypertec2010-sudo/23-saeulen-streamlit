@@ -5,6 +5,8 @@ import pandas as pd
 from . import candidate_radar as radar, radar_scores, trading_scores as ts
 from . import radar_weighting as weights
 from .watch_quality import MIN_ENTRY_RR
+from . import radar_combined as mix
+from collections import Counter
 
 LISTS=['Alle Chancen','⚡ Kurzfrist','📈 Swing','🚀 Größte Verbesserung','🔄 Frühe Trendwende']
 SECTIONS=['Chancen','Chartmuster','Erfolgskontrolle','Diagnose & Export']
@@ -90,7 +92,7 @@ def rank(payload,rows,now,fresh,mode=LISTS[0]):
         if mode==LISTS[4]:name='Kurzfrist'
         if mode!=LISTS[0] and not s:continue
         parts=s.get('parts',{}).get(name,[])
-        turn=bool(len(parts)==9 and parts[1]>=70 and parts[6]<=40 and parts[0]>50)
+        turn=mix.turning(parts)
         if mode==LISTS[4] and not turn:continue
         evidence=s.get('evidence',{}).get(name,{})
         signals=evidence.get('signals',[])
@@ -123,12 +125,15 @@ def table_row(x):
             'CRV':(fmt(x['rr'])+' '+x['basis']) if s and x['rr'] is not None else '–',
             'Fokus':x['name'] if s else '–','Einordnung':x['note'],
             'Prüfung':'Fehler' if x['failed'] else 'Voll' if x['full'] else 'Light',
-            'Entry Δ %':x['distance'] if s else None}
+            'Entry Δ %':x['distance'] if s else None,
+            'Vorauswahl':x['light'].get('selection_reason') or '–'}
 
 
 def detail(st,x):
     f,s,n=x['full'],x['score'],x['name']
     st.subheader(x['ticker']+' · '+x['lamp'])
+    if x['light'].get('selection_reason'):
+        st.caption('Für die Vollanalyse ausgewählt über '+x['light']['selection_reason']+' · Grundlage ist der Vorscan.')
     st.write(x['note'])
     if not s:return
     if f.get('name') and f['name']!=x['ticker']:st.caption(str(f['name']))
@@ -158,6 +163,11 @@ def detail(st,x):
 
 
 def dashboard(st,payload,rows,now,fresh,limit,known):
+    if payload.get('light_profile')==mix.COMBINED:
+        counts=Counter(x['selection_reason'] for x in payload['preselection'] if x.get('selection_reason'))
+        st.caption('Ausgewählt · '+' · '.join(f'{v} {k}' for k,v in counts.items()))
+        if counts.get(mix.LEGACY):
+            st.warning('Keine prüfbaren Trading-Scores im Vorscan. Die Auswahl erfolgte nach klassischem Light-Score.')
     mode=st.radio('Bestenlisten',LISTS,horizontal=True,key='eb_mode',label_visibility='collapsed')
     ranked=rank(payload,rows,now,fresh,mode)
     a,b,c=st.columns([1,1,1.3])

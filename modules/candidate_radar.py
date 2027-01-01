@@ -20,6 +20,7 @@ from typing import Any, Callable
 import pandas as pd
 from uuid import uuid4
 
+from .radar_combined import COMBINED, CAP, default_profile
 from .radar_universe import CATALOG_VERSION, normalize_entries, universe_digest
 
 RADAR_VERSION = "v30.21at"
@@ -141,7 +142,8 @@ def resolve_entries(entries, resolver=None):
     return symbols, notes + extra
 
 
-def request_key(universe, style, entries, model_version=RADAR_VERSION, profile="Klassisch"):
+def request_key(universe, style, entries, model_version=RADAR_VERSION, profile=None):
+    if profile is None:profile = default_profile(style)
     if profile != "Klassisch":
         model_version = str(model_version) + ":light:" + profile
     # Stable before/after a scan, even for company-name inputs. Actual symbols are
@@ -667,11 +669,12 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
                        model_version=RADAR_VERSION, progress=None, clock=utcnow,
                        source="manual", rate_limit_abort_after=1,
                        per_ticker_pause_seconds=0.0, rate_limit_pause_seconds=0.0,
-                       sleeper=None, profile="Klassisch", storage=None, cached_index=None):
+                       sleeper=None, profile=None, storage=None, cached_index=None):
     """Provider-friendly Radar: OHLCV prefilter -> full CHSM finalists only."""
     if style not in STYLES:
         raise ValueError("Unbekannter Radar-Suchstil")
     from .radar_opportunities import PROFILES, LightScan, scope
+    if profile is None:profile = default_profile(style)
     if profile not in PROFILES or (style == "Chartmuster" and profile != "Klassisch"):
         raise ValueError("Unbekannte Radar-Light-Vorauswahl")
     entries = list(entries)
@@ -718,9 +721,9 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
     abort_reason = ""
     total_light = len(symbols)
     try:
-        limit = max(1, min(int(full_analysis_limit or 15), len(symbols)))
+        limit = max(1, min(int(full_analysis_limit or CAP), CAP, len(symbols)))
     except Exception:
-        limit = min(15, len(symbols))
+        limit = min(CAP, len(symbols))
 
     for index, ticker in enumerate(symbols):
         try:
@@ -759,8 +762,9 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
             "light_errors": light_errors, "preselected_symbols": [],
         }
 
-    ranked_light = opportunities.rank(light_rows, profile, clock())
-    selected = [r["ticker"] for r in ranked_light[:limit]]
+    ranked_light = opportunities.rank(light_rows, profile, clock(), limit=limit)
+    selected = [r["ticker"] for r in ranked_light[:limit]
+                if profile != COMBINED or r.get("selection_reason")]
     if not selected:
         raise ValueError("Radar-Light konnte keine Kandidaten vorselektieren.")
 

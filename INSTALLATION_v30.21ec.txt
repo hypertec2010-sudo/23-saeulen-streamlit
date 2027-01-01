@@ -1,0 +1,17 @@
+CHSM v30.21ec · Kombinierte Radar-Light-Vorauswahl
+
+Installation auf v30.21eb
+Projekt sichern. VERSION.txt, legacy_app.py und alle fünf Dateien im Ordner modules gemeinsam ins bestehende Projekt übernehmen. Die übrigen Dateien behalten. Die Datei in tests ist optional. Bei Streamlit Cloud die Änderungen gemeinsam ins bestehende Repository übernehmen. Keine neuen Abhängigkeiten.
+
+Im Kandidaten-Radar ist „⭐ Beste Chancen – Kurzfrist & Swing“ die neue Standardauswahl. Auch reguläre automatische Radar-Läufe ohne explizites Profil verwenden sie. Das Suchprofil Chartmuster bleibt bei der bisherigen reinen Tagesmusterprüfung ohne Vollanalysen. Bisherige Vorauswahlprofile bleiben auswählbar. Ihre gespeicherten Scans bleiben unter dem jeweiligen Profil abrufbar. Ein kombinierter Scan benötigt einmal einen eigenen Lauf.
+
+So werden bis zu 15 Plätze verteilt
+• Abwechselnd je ein Wert aus Kurzfrist und Swing, bis zu sechs je Zeithorizont. Bereits gewählte Ticker werden übersprungen.
+• Bis zu zwei weitere Werte mit dem größten positiven Punktezuwachs über beide Horizonte zum letzten früheren erfassten Handelstag.
+• Eine frühe Trendwende nach denselben Kriterien wie im Dashboard. Drehimpuls mindestens 70, Trendstruktur höchstens 40 und Momentum über 50. Der stärkste Drehimpuls gewinnt.
+• Freie Plätze gehen an die verbleibenden Werte mit dem höchsten der beiden Trading-Scores. Es gibt keinen Ausschluss bei einem CRV unter 1,5R.
+• Bei kleinerem Limit endet die Auswahl früher. Liegen einzelne prüfbare Trading-Scores vor, werden nur prüfbare Werte ausgewählt. Fehlen sie im gesamten Vorscan, bleibt die klassische Light-Sortierung als ausdrücklich gekennzeichneter Ersatz erhalten.
+
+Die Verteilung steht über der Übersicht. In den Details jeder gewählten Aktie steht der Auswahlgrund. Die spätere Vollanalyse kann abweichende Scores ergeben. Ein Ticker erhält höchstens eine Vollanalyse je Lauf. Die vier Bestenlisten nutzen weiterhin denselben Scan. Kein zweiter Kursabruf zur kombinierten Sortierung, keine neuen Provider-Zugriffe. Bestehende Sperren und Provider-Pausen bleiben wirksam.
+
+Offline mit synthetischen Kursen und Streamlit AppTest geprüft. Keine Live-Installation und keine Abfrage von Yahoo.

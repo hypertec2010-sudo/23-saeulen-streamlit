@@ -5,7 +5,9 @@ from . import opportunities as op
 from . import radar_weighting as weights, trading_scores as ts
 from .chart_patterns import build_chart_patterns
 
-PROFILES = {'Klassisch': None, 'Kurzfrist': 'short', 'Swing': 'swing', 'Kurzfrist-Score':'short', 'Swing-Score':'swing'}
+from .radar_combined import COMBINED, shortlist
+
+PROFILES = {COMBINED: None, 'Klassisch': None, 'Kurzfrist': 'short', 'Swing': 'swing', 'Kurzfrist-Score':'short', 'Swing-Score':'swing'}
 
 
 def scope(universe, style, digest):
@@ -77,7 +79,7 @@ class LightScan:
         except Exception:
             light['signal_notes'] = ['Tagesbasis nicht prüfbar']
 
-    def rank(self, lights, profile, now):
+    def rank(self, lights, profile, now, limit=15):
         now = pd.Timestamp(now)
         for light in lights:
             row = self.rows.get(light['ticker'])
@@ -97,6 +99,8 @@ class LightScan:
         self.original_book = deepcopy(self.book)
         self.lights = lights
         self.asof = now
+        if profile == COMBINED:
+            return shortlist(lights,limit)
         return sorted(lights, key=lambda item: priority(item, profile))
 
     def commit(self, limit):
@@ -132,7 +136,7 @@ def tables(payload, now, fresh):
                 priorities['Priorität '+horizon] = weights.label(w) if current and light['signal_checked'] else '–'
         for name in ts.W:
             priorities[name+'-Score']=ts.label(light.get('trading'),name) if current else '–'
-        checks.append({'Ticker': t, **priorities, 'Basis': day, 'Stand': state,
+        checks.append({'Ticker': t, 'Vorauswahl':light.get('selection_reason') or '–', **priorities, 'Basis': day, 'Stand': state,
                        'Light-Score (Schluss)': light.get('signal_score'),
                        'Details': ' · '.join(light['signal_notes']) or 'Geprüft'})
         for horizon,field in weights.FIELDS.items():

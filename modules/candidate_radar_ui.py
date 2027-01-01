@@ -167,11 +167,15 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             f"**Radar-Light: {len(entries)} Listeneinträge** · anschließend maximal 15 Vollanalysen · "
             f"Anzeigelimit {limit} begrenzt nur die Karten."
         )
+    from .radar_opportunities import PROFILES, COMBINED
     profile = "Klassisch"
     if style != "Chartmuster":
         with c4:
-            profile = _select(st, "Radar-Light · Vorauswahl", ["Klassisch", "Kurzfrist", "Swing", "Kurzfrist-Score", "Swing-Score"], "radar_dr_profile", "Klassisch")
-        st.caption("Vorauswahl für den nächsten Scan. Die vier Bestenlisten unten nutzen gemeinsam den gespeicherten Scan.")
+            profile = _select(st, "Radar-Light · Vorauswahl", list(PROFILES), "radar_dr_profile", COMBINED)
+        if profile == COMBINED:
+            st.caption("Bis zu 15 Vollanalysen · 6 Kurzfrist, 6 Swing, 2 Verbesserungen und 1 frühe Trendwende. Überschneidungen werden aufgefüllt.")
+        else:
+            st.caption("Vorauswahl für den nächsten Scan. Die vier Bestenlisten unten nutzen gemeinsam den gespeicherten Scan.")
     key = radar.request_key(universe, style, entries, model_version, profile)
     owner = radar.text(getattr(storage, "user_id", None), "no-user")
     session_key = "radar_v3021_result_" + owner + "_" + key
@@ -199,7 +203,7 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         try:
             with st.spinner("Sechs Chartmuster je Listeneintrag werden geprüft ..." if style == "Chartmuster" else "Radar-Light vorsortiert; danach laufen nur die besten Kandidaten durch die Vollanalyse ..."):
                 fresh = scan(universe=universe, style=style, entries=entries, source="manual", progress=progress,
-                             **({"profile": profile} if profile != "Klassisch" else {}))
+                             profile=profile)
             if not radar.snapshot_valid(fresh, key) or (not fresh.get("rows") and style != "Chartmuster"):
                 raise ValueError("Vollst\u00e4ndiger Radar-Scan fehlt")
             payload = fresh
@@ -282,11 +286,16 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             storage_status = {}
         if storage_status.get("degraded") or str(storage_status.get("last_backend", "")).startswith("local"):
             st.warning("Radar aus lokalem Ersatzspeicher; dauerhafte Cloud-Speicherung nicht bestaetigt.")
-    if payload is None and model_version=="v30.21eb":
-        previous_key=radar.request_key(universe,style,entries,"v30.21ea",profile)
-        payload=radar.load_snapshot(storage,previous_key)
-        if payload:
-            st.caption("Gespeicherter Scan aus v30.21ea. Neue Detailmarken kommen beim nächsten regulären Scan hinzu.")
+    if payload is None and model_version in ("v30.21eb","v30.21ec") and profile!=COMBINED:
+        for version in (["v30.21eb","v30.21ea"] if model_version=="v30.21ec" else ["v30.21ea"]):
+            previous_key=radar.request_key(universe,style,entries,version,profile)
+            payload=radar.load_snapshot(storage,previous_key)
+            if payload:
+                st.caption(f"Gespeicherter Scan aus {version}. Neue Detailmarken kommen beim nächsten regulären Scan hinzu.")
+                break
+    if payload is None and profile==COMBINED:
+        st.info("Für die kombinierte Auswahl einmal die Kandidatenliste scannen. Ältere Scans findest du unter ihrer bisherigen Vorauswahl.")
+        return
     if payload is None:
         st.info("F\u00fcr diese Liste und dieses Profil liegt noch kein neuer Radar-Scan vor. "
                 "Einmal bewusst scannen. Alte gemeinsame JSON-Snapshots werden aus Sicherheitsgr\u00fcnden "

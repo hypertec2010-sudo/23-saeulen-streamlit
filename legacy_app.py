@@ -6041,7 +6041,7 @@ def compute_radar_style_sort_shared(row, result_map, style_name):
     return radar_professional_sort_score(row, result_map, style_name)
 
 
-def _v3021_run_radar_scan(*, universe, style, entries, source="manual", progress=None, full_analysis_limit=15, profile="Klassisch"):
+def _v3021_run_radar_scan(*, universe, style, entries, source="manual", progress=None, full_analysis_limit=15, profile=None):
     from modules.candidate_radar import run_two_stage_scan
 
     # v30.21at: broad universes receive a price-only technical prefilter first.

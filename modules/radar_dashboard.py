@@ -118,10 +118,21 @@ def rank(payload,rows,now,fresh,mode=LISTS[0]):
     return sorted(out,key=order)
 
 
+def pattern_label(light, fresh=True):
+    from .chart_patterns import PHASES
+    evidence = light.get('chart_patterns') or {}
+    if not evidence.get('available'):
+        return 'Nicht prüfbar'
+    labels = [('▲ ' if p['direction']==1 else '▼ ') + p['name'] + ' · ' + PHASES[p['phase']]
+              for p in evidence['patterns'] if p['phase'] in ('forming','confirmed')]
+    return ('Historisch · ' if not fresh or evidence.get('stale') else '') + (' / '.join(labels) or '–')
+
+
 def table_row(x):
     s=x['score']
     return {'Aktie':x['ticker'],'Chance':x['lamp'],'Kurzfrist':ts.label(s,'Kurzfrist'),
             'Swing':ts.label(s,'Swing'),'Warum':x['why'],
+            'Chartmuster':pattern_label(x['light'],x.get('fresh',True)),
             'CRV':(fmt(x['rr'])+' '+x['basis']) if s and x['rr'] is not None else '–',
             'Fokus':x['name'] if s else '–','Einordnung':x['note'],
             'Prüfung':'Fehler' if x['failed'] else 'Voll' if x['full'] else 'Light',

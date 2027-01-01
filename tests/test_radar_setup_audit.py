@@ -50,7 +50,7 @@ def test_full_vorscan_is_preserved_and_selection_and_provider_counts_are_unchang
         analysis_calls.append(kwargs['ticker'])
         return {**result,'ticker':kwargs['ticker'],'confidence_info':{'coverage':1.},'valid_trade_setup':True}
     score=r.build_light_candidate(result['df'],ticker='X',style='Charttechnik')['light_score']
-    payload=r.run_two_stage_scan(universe='Eigene Liste',style='Charttechnik',entries=symbols,
+    payload=r.run_two_stage_scan(universe='Eigene Liste',style='Charttechnik',profile='Klassisch',entries=symbols,
         analyze=analyze,decide=lambda *_:dict(grade='A',score=80,bucket='Jetzt prüfbar'),
         entry_package=lambda *_:dict(price=99.2,stop=97.,tp1=110.,crv=4.,entry_zone='99–100',entry_distance_pct=0.),
         history_loader=history,full_analysis_limit=15,clock=lambda:pd.Timestamp(NOW))

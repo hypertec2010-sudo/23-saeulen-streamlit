@@ -1,0 +1,14 @@
+CHSM v30.21ed · Gemeinsamer Radar-Scan
+
+Installation auf v30.21ec
+Das bestehende Projekt sichern. VERSION.txt und alle fünf Python-Dateien aus modules unter denselben Pfaden gemeinsam ersetzen. Alle übrigen Dateien behalten. Die beiden Dateien in tests sind optional. Bei Streamlit Cloud diese Änderungen gemeinsam ins bestehende Repository übernehmen. Keine neuen Abhängigkeiten.
+
+Bedienung
+Im Kandidaten-Radar „⭐ Beste Chancen – Kurzfrist & Swing“ wählen. Das Suchprofil wird automatisch auf Ausgewogen gesetzt. Einmal die Kandidatenliste scannen. Alte kombinierte Scans enthalten die Musterdetails noch nicht. Der erste Vergleich der Score-Veränderung benötigt einen früheren erfassten Handelstag im selben Suchprofil.
+
+Die Spalte Chartmuster in Chancen zeigt entstehende und bestätigte Tagesformationen mit Richtung. Unter Chartmuster stehen die Treffer des gesamten prüfbaren Vorscans zur Verfügung, auch außerhalb der maximal 15 Vollanalysen. Alle Belege enthält auch ältere oder weiter entfernte Muster. Für nähere Treffer die Handelsnähe auf Kurzfristig oder Swing setzen. Diagnose und Filter verwenden die gespeicherten Daten. Eine Formation allein ist keine Handelsfreigabe.
+
+Erweiterte Einstellungen
+Ein Wechsel von der kombinierten Auswahl auf Leader, Charttechnik oder Turnaround aktiviert die klassische Vorauswahl. Andere Vorauswahlen bleiben manuell wählbar. Das separate Suchprofil Chartmuster prüft weiterhin nur Formationen ohne Vollanalysen. Die kombinierte Vorauswahl schaltet zurück auf Ausgewogen.
+
+Kein zweiter Kursabruf für Formationen. Die bisherige Verteilung der Vollanalysen bleibt erhalten. Unvollständige Kursdaten können eine Prüfung verhindern. Offline mit synthetischen Daten und Streamlit AppTest geprüft, ohne Live-Abfrage bei Yahoo oder Installation in der Cloud.

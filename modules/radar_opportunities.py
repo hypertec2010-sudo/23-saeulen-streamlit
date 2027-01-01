@@ -58,10 +58,14 @@ class LightScan:
         light.update(signals=[], signal_notes=[], signal_day='', signal_checked=False)
         try:
             meta = frame.attrs.get('chsm_history') or {}
-            if not meta.get('fetched_at'):
-                raise ValueError('Abrufzeit fehlt')
             result = dict(ticker=ticker, df=frame, history_metadata=meta)
             package = build_chart_patterns(result, now=now)
+            # Reuse the same daily evidence in the dashboard, even outside the shortlist.
+            # Only active formations need the 180 candles for the detail chart.
+            active = any(p['phase'] in ('forming','confirmed') for p in package['patterns'])
+            light['chart_patterns'] = package if active else dict(package, chart=[])
+            if not meta.get('fetched_at'):
+                raise ValueError('Abrufzeit fehlt')
             if not package['available']:
                 light['signal_notes'] = [package['reason']]
                 return

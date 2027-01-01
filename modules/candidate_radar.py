@@ -144,6 +144,7 @@ def resolve_entries(entries, resolver=None):
 
 def request_key(universe, style, entries, model_version=RADAR_VERSION, profile=None):
     if profile is None:profile = default_profile(style)
+    if profile == COMBINED: style = "Ausgewogen"
     if profile != "Klassisch":
         model_version = str(model_version) + ":light:" + profile
     # Stable before/after a scan, even for company-name inputs. Actual symbols are
@@ -677,6 +678,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
     if profile is None:profile = default_profile(style)
     if profile not in PROFILES or (style == "Chartmuster" and profile != "Klassisch"):
         raise ValueError("Unbekannte Radar-Light-Vorauswahl")
+    if profile == COMBINED: style = "Ausgewogen"
     entries = list(entries)
     symbols, resolution = resolve_entries(entries, resolver if universe == "Eigene Liste" else None)
     if not symbols:

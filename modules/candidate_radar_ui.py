@@ -107,18 +107,50 @@ def _navigate(st, tickers):
         st.rerun()
 
 
+def _change_style():
+    import streamlit as st
+    from .radar_combined import COMBINED
+    state = st.session_state
+    if state.radar_v3021_style == "Chartmuster" or (
+            state.radar_v3021_style != "Ausgewogen" and state.get("radar_dr_profile") == COMBINED):
+        state.radar_dr_profile = "Klassisch"
+
+
+def _change_selection():
+    import streamlit as st
+    from .radar_combined import COMBINED
+    state = st.session_state
+    if state.radar_dr_profile == COMBINED:
+        state.radar_v3021_style = "Ausgewogen"
+    elif state.get("radar_v3021_style") == "Chartmuster":
+        state.radar_v3021_style = "Ausgewogen"
+
+
 def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_loader,
                            positions_loader, queue_watchlist, model_version=radar.RADAR_VERSION,
                            clock=radar.utcnow, pattern_provider_factory=None):
     st.subheader("Kandidaten-Radar · Trading-Dashboard")
     maps = get_universe_map()
-    c1, c2, c3, c4 = st.columns([1.5, 1, .9, 1.2])
+    from .radar_opportunities import PROFILES, COMBINED
+    state = st.session_state
+    if state.get("radar_dr_profile") not in PROFILES:
+        state.radar_dr_profile = "Klassisch" if state.get("radar_screening_style") == "Chartmuster" else COMBINED
+    if state.radar_dr_profile == COMBINED:
+        state.radar_v3021_style = "Ausgewogen"
+    elif state.get("radar_v3021_style") not in radar.STYLES:
+        previous = state.get("radar_screening_style")
+        state.radar_v3021_style = previous if previous in radar.STYLES else "Ausgewogen"
+    c1, c2, c3 = st.columns([1.3, 1.8, .8])
     with c1:
         universe = _select(st, "Kandidatenliste", list(maps) + ["Eigene Liste"], "radar_v3021_universe", st.session_state.get("radar_universe", "US Tech"))
     with c2:
-        style = _select(st, "Suchprofil", list(radar.STYLES), "radar_v3021_style", st.session_state.get("radar_screening_style", "Leader"))
+        profile = st.selectbox("Radar-Light · Vorauswahl", list(PROFILES), key="radar_dr_profile",
+                               on_change=_change_selection)
     with c3:
         limit = _select(st, "Sichtbare Zeilen", [5, 10, 15, 20], "radar_v3021_limit", 5)
+    with st.expander("Erweiterte Einstellungen"):
+        style = st.selectbox("Suchprofil", list(radar.STYLES), key="radar_v3021_style", on_change=_change_style)
+        st.caption("Die kombinierte Vorauswahl verwendet Ausgewogen. Ein anderes Suchprofil wechselt von der kombinierten zur klassischen Vorauswahl. Chartmuster allein überspringt die Vollanalyse.")
     st.session_state["radar_universe"] = universe
     st.session_state["radar_screening_style"] = style
     if style == "Chartmuster":
@@ -167,11 +199,8 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             f"**Radar-Light: {len(entries)} Listeneinträge** · anschließend maximal 15 Vollanalysen · "
             f"Anzeigelimit {limit} begrenzt nur die Karten."
         )
-    from .radar_opportunities import PROFILES, COMBINED
-    profile = "Klassisch"
     if style != "Chartmuster":
-        with c4:
-            profile = _select(st, "Radar-Light · Vorauswahl", list(PROFILES), "radar_dr_profile", COMBINED)
+        st.caption(f"Suchprofil · {style} · sechs Chartformationen in der gesamten Liste aus denselben Tagesdaten.")
         if profile == COMBINED:
             st.caption("Bis zu 15 Vollanalysen · 6 Kurzfrist, 6 Swing, 2 Verbesserungen und 1 frühe Trendwende. Überschneidungen werden aufgefüllt.")
         else:
@@ -286,8 +315,9 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             storage_status = {}
         if storage_status.get("degraded") or str(storage_status.get("last_backend", "")).startswith("local"):
             st.warning("Radar aus lokalem Ersatzspeicher; dauerhafte Cloud-Speicherung nicht bestaetigt.")
-    if payload is None and model_version in ("v30.21eb","v30.21ec") and profile!=COMBINED:
-        for version in (["v30.21eb","v30.21ea"] if model_version=="v30.21ec" else ["v30.21ea"]):
+    previous_versions = {"v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
+    if payload is None and profile!=COMBINED:
+        for version in previous_versions.get(model_version, []):
             previous_key=radar.request_key(universe,style,entries,version,profile)
             payload=radar.load_snapshot(storage,previous_key)
             if payload:
@@ -325,12 +355,17 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
                 render_light(st,storage,payload,clock(),fresh)
         return
     if section=="Chartmuster":
+        from .radar_patterns import render_pattern_radar, light_patterns
+        evidence = light_patterns(payload)
+        if evidence is not None:
+            render_pattern_radar(st, evidence, fresh=fresh, limit=limit, navigate=_navigate, manager=storage)
+        else:
+            st.info("Dieser Scan enthält keine gespeicherten Musterbelege. Der nächste reguläre Scan ergänzt sie.")
         from .radar_setup_audit import render_audit
         render_audit(st,payload)
         if payload.get("light_profile"):
             from .radar_opportunities import render as render_light
             render_light(st,storage,payload,clock(),fresh)
-        st.caption("Für sechs Formationen im gesamten Universum das Suchprofil Chartmuster wählen.")
         return
     wl_rows, wl_failed = _records(watchlists_loader)
     catalog, catalog_failed = _records(catalog_loader)

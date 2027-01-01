@@ -67,18 +67,28 @@ def pattern_hits(payload, *, phase='Alle', direction='Alle', kind='Alle', releva
     return sorted(hits,key=lambda h:(sort_key(h['evidence'],h['pattern'],'Kurzfristig' if relevance=='Alle Belege' else relevance),h['ticker'],h['pattern']['kind']))
 
 
+def light_patterns(payload):
+    rows = payload.get('preselection') or []
+    if not any('chart_patterns' in r for r in rows):
+        return None
+    errors = payload.get('light_errors') or []
+    return dict(rows=rows, errors=errors, integrated=True,
+                processed=len(rows)+len(errors), requested=payload['light_requested'])
+
+
 def render_pattern_radar(st, payload, *, fresh, limit, navigate, manager=None):
     from .chart_pattern_ui import render_chart_patterns, pattern_detail
     rows=payload.get('rows') or []
     all_hits=pattern_hits(payload)
     blocked=sum(not (r.get('chart_patterns') or {}).get('available') for r in rows)
     stale=sum(bool((r.get('chart_patterns') or {}).get('stale')) for r in rows)
-    st.write(f"**Chartmuster-Prüfung: {payload.get('processed',0)}/{payload.get('requested',0)} Werte** · keine Vollanalysen")
+    source = "gesamter Radar-Light-Vorscan einschließlich nicht ausgewählter Aktien" if payload.get("integrated") else "keine Vollanalysen"
+    st.write(f"**Chartmuster-Prüfung · {payload.get('processed',0)}/{payload.get('requested',0)} Werte** · {source}")
     st.caption(f"{sum(h['pattern']['phase']=='confirmed' for h in all_hits)} bestätigte und "
                f"{sum(h['pattern']['phase']=='forming' for h in all_hits)} entstehende Muster · "
                f"{blocked} Werte nicht prüfbar · {stale} mit älterer Tagesbasis · {len(payload.get('errors') or [])} Abruffehler.")
     st.caption('Unabhängige Tagesmuster, einschließlich bärischer Formationen. Keine Kauf-/Short- oder Wächter-Freigabe. Bestätigung ist keine Gewinnwahrscheinlichkeit.')
-    relevance=st.selectbox('Handelsnähe',['Kurzfristig','Swing','Alle Belege'],key='radar_patterns_relevance')
+    relevance=st.selectbox('Handelsnähe',['Kurzfristig','Swing','Alle Belege'],index=2 if payload.get('integrated') else 0,key='radar_patterns_relevance')
     st.caption('Kurzfristig: Bestätigung höchstens 3 Tageskerzen alt; entstehender Strukturbeleg höchstens 10. Schwellenabstand höchstens 2 % und 1 ATR. Swing: 10/20 Kerzen und 5 % / 2 ATR. Beobachtungsfilter, keine Trade-Freigabe.')
     phase=st.selectbox('Musterstatus',['Alle','confirmed','forming'],format_func=lambda v:PHASES.get(v,v),key='radar_patterns_phase')
     direction=st.selectbox('Musterrichtung',['Alle',1,-1],format_func=lambda v:{1:'Bullisch',-1:'Bärisch'}.get(v,v),key='radar_patterns_direction')

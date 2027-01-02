@@ -5,7 +5,7 @@ from functools import lru_cache
 from math import isfinite
 import pandas as pd
 from modules.chart_markets import market_for, daily_frame, completed_day, calendar
-from modules.trade_watch import session_bounds
+from modules.market_calendar import bounds
 from modules.chart_patterns import POLICY
 from . import opportunity_rules_ds as ds
 
@@ -47,16 +47,6 @@ def evidence(result, package):
                     bench=result.get('_benchmark_dq') or {}, fetched=str(stamp or ''))
     except (KeyError,AttributeError,ValueError,TypeError):
         return {}
-
-
-@lru_cache(maxsize=4096)
-def bounds(day,market):
-    if market in ('US','XETRA'):return session_bounds(day,market)
-    schedule=calendar(market,day.year).schedule
-    stamp=pd.Timestamp(day)
-    if stamp not in schedule.index:return None
-    row=schedule.loc[stamp]
-    return row['open'],row['close']
 
 
 def validated(row,now):
@@ -180,7 +170,7 @@ def inspect_row(row,book,now):
 @lru_cache(maxsize=8192)
 def _session_gap(day,date,market):
     # All tickers at one exchange share the same daily boundaries.
-    return (date-day).days>10 or any(bounds(x.date(),market) for x in pd.date_range(day,date,inclusive='neither'))
+    return date<=day or (date-day).days>31 or any(bounds(x.date(),market) for x in pd.date_range(day,date,inclusive='neither'))
 
 
 def follow(event,bars,market,*,price_only=False):

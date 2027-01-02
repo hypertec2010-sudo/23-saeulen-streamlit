@@ -1,0 +1,28 @@
+CHSM v30.21eg · Gemeinsame Handelskalender
+
+Installation auf v30.21ef
+Projekt sichern. VERSION.txt und alle neun Dateien unter modules gemeinsam einspielen. market_calendar.py und radar_calendar.py sind neu. Den vorhandenen Ordner modules behalten. Alle übrigen Projektdateien bleiben erhalten. Die zwei Tests sind optional. Für Streamlit Cloud die Änderungen gemeinsam ins bestehende Repository übernehmen. Die bereits in requirements.txt angegebene Version exchange-calendars==4.13.3 ist erforderlich, jetzt auch für die USA.
+
+Anzeige im Kandidaten-Radar
+Pro Börsenplatz stehen der nach 30 Minuten Puffer erwartete letzte Handelstag, die verwendeten Datenstände mit Stückzahlen und die Zahl der passenden Tagesreihen im Überblick. Bei Abweichungen zeigt der aufklappbare Bereich die betroffenen Ticker. Die reine Chartmusteransicht nutzt die gleiche Anzeige. Frühere Scans bleiben unverändert. Ein passender v30.21ef-Scan kann angezeigt werden. Fehlende Scores werden erst beim nächsten regulären Scan neu berechnet.
+
+Kalenderpflege
+Die App prüft beim Öffnen des Radars die Märkte der gewählten Liste. Ab 90 Tagen vor Jahresende wird zusätzlich die Verfügbarkeit des Folgejahres geprüft. Die drei endlichen Ergänzungen für 2027 lösen auch listenübergreifend eine Erinnerung aus. Fehlende Kalender werden gemeldet. Die App lädt keine Kalender automatisch nach. Neue außerplanmäßige Börsenschließungen erfordern eine Regelaktualisierung. Der US-Handel folgt XNYS einschließlich der verkürzten Sitzungen, ohne die frühere Begrenzung auf 2026 und 2027.
+
+Sonderfall BSE
+Für den 29.10.2027 ist Muhurat-Handel angekündigt. Bis zur Bekanntgabe genauer Zeiten gilt für Tagesdaten eine vorsichtige Grenze am Ende des lokalen Kalendertags plus 30 Minuten, also 30.10.2027 um 00:30 Uhr Ortszeit. Das ist keine Angabe der tatsächlichen Handelszeit. Sonderhandelstage im Rückblick wurden ergänzt, damit vorhandene Kerzen nicht fälschlich als ungültig gelten.
+
+Datenbasis und Quellen
+• Lokale Börsenregeln aus exchange-calendars 4.13.3. Die drei Ergänzungen gelten bis 31.12.2027.
+• Shanghai, Bekanntmachung vom 23.12.2026
+https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml
+• SGX, Feiertage und verkürzte Tage
+https://api2.sgx.com/sites/default/files/2026-12/Settlement%20Holidays%202027.pdf
+https://www.tradinghours.com/markets/sgx
+• BSE und NSE, gemeinsame Feiertage für Aktien und gesonderte Muhurat-Ankündigung
+https://economictimes.indiatimes.com/markets/stocks/news/stock-market-holiday-are-nse-and-bse-closed-on-january-1-for-new-year-check-2027-trading-schedule-and-holiday-calendar/articleshow/137193203.cms
+https://nsearchives.nseindia.com/content/circulars/CMTR78111.pdf
+• NYSE, veröffentlichte Börsenzeiten
+https://www.nyse.com/trade/hours-calendars
+
+Kein zusätzlicher Yahoo-Zugriff, kein neuer Hintergrunddienst. Die Kalenderprüfung erweitert weder die Märkte des Intraday-Wächters noch die Auswahl von maximal 15 Vollanalysen. Tests mit lokalen Kalendern und synthetischen Kursreihen. Keine Installation in der produktiven App.

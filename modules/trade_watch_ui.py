@@ -199,7 +199,7 @@ def render_monitor(st, *, manager=None, provider_factory=None):
     a, b = st.columns(2)
     auto = a.toggle("Automatisch prüfen (solange geöffnet)", value=False, key="watch_auto")
     interval = b.selectbox("Prüfintervall", [60, 120, 30], format_func=lambda x: f"{x} Sekunden", key="watch_interval")
-    st.caption("Bis zu 10 laufende Ideen. US-Kernhandel (Kalender 2026–2027) nach New Yorker Zeit; .DE im Xetra-Fenster 09:00–17:30. Kein Vor-/Nachhandel. Xetra-Feiertage sind nicht vollständig hinterlegt; fehlende Daten sperren neue Trigger. Für den Wächter möglichst nur eine aktive Browserseite verwenden.")
+    st.caption("Bis zu 10 laufende Ideen. US-Kernhandel und Xetra folgen dem jeweiligen Börsenkalender. Kein Vor- oder Nachhandel. Fehlende Daten sperren neue Trigger. Für den Wächter möglichst nur eine aktive Browserseite verwenden.")
 
     def panel():
         try:

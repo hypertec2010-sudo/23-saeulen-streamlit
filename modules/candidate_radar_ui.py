@@ -166,6 +166,8 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         entries = [e.strip() for e in re.split(r"[\n,;]+", custom) if e.strip()]
     else:
         entries = list(maps[universe][0])
+    from .radar_calendar import render_notices, render_dates
+    render_notices(st, entries, clock())
     from .pattern_watch_ui import render_optional_watcher
     with st.expander("Muster-Wächter",expanded=bool(st.session_state.get("pattern_watch_enabled_cs"))):
         render_optional_watcher(st,manager=storage,provider_factory=pattern_provider_factory,navigate=_navigate)
@@ -315,14 +317,16 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             storage_status = {}
         if storage_status.get("degraded") or str(storage_status.get("last_backend", "")).startswith("local"):
             st.warning("Radar aus lokalem Ersatzspeicher; dauerhafte Cloud-Speicherung nicht bestaetigt.")
-    previous_versions = {"v30.21ef":["v30.21ee","v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ee":["v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
-    if payload is None and (profile!=COMBINED or model_version in ("v30.21ee","v30.21ef")):
+    previous_versions = {"v30.21eg":["v30.21ef"], "v30.21ef":["v30.21ee","v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ee":["v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
+    if payload is None and (profile!=COMBINED or model_version in ("v30.21ee","v30.21ef","v30.21eg")):
         for version in previous_versions.get(model_version, []):
-            if profile==COMBINED and version not in ("v30.21ee","v30.21ed"):continue
+            if profile==COMBINED and version not in ("v30.21ef","v30.21ee","v30.21ed"):continue
             previous_key=radar.request_key(universe,style,entries,version,profile)
             payload=radar.load_snapshot(storage,previous_key)
             if payload:
-                if any(str(t).upper().endswith(".DE") for t in entries):
+                if version=="v30.21ef":
+                    st.caption("Gespeicherter Scan aus v30.21ef. Neue Kalenderregeln fließen beim nächsten regulären Scan in die Scores ein.")
+                elif any(str(t).upper().endswith(".DE") for t in entries):
                     st.info(f"Gespeicherter Scan aus {version} mit den früheren Xetra-Regeln. Einmal neu scannen, um die Tagesbasis und die Vorauswahl zu aktualisieren.")
                 else:
                     st.caption(f"Gespeicherter Scan aus {version}.")
@@ -343,6 +347,7 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         st.caption(f"{len(payload.get('light_errors',[]))} Fehler im Vorscan und {len(payload['errors'])} in der Analyse. Details unter Diagnose und Export.")
     if payload.get('signals_saved') is False:
         st.warning("Erfolgskontrolle für diesen Scan nicht sicher gespeichert.")
+    render_dates(st,payload,clock())
     from . import radar_dashboard as dashboard
     from . import radar_scores as _scores_ea
     if payload.get("provider_strategy") == "whole-universe-patterns":

@@ -25,7 +25,7 @@ def test_us_session_weekend_dst_holiday_and_close_evidence(now,day,fetched,statu
 def test_other_exchanges_and_unknown_dates_do_not_get_false_us_freshness():
     assert classify_date('SAP.DE','2026-10-23',now='2026-10-26T18:00Z')['severity']=='none'
     assert 'unbekannt' in classify_date('HALO','bad')['status']
-    assert 'nicht hinterlegt' in classify_date('HALO','2029-01-02',now='2029-01-02T18:00Z')['status']
+    assert 'Laufende' in classify_date('HALO','2029-01-02',now='2029-01-02T18:00Z')['status']
     assert 'Abrufzeit nicht belegt' in classify_date('HALO','2026-10-23',now='2026-10-26T12:00Z')['status']
 
 

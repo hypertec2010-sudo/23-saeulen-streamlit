@@ -1,18 +1,7 @@
-"""Display-only US daily-bar freshness and provider/cache provenance.
-
-NYSE published 2026–2027 regular-session holiday/early-close calendar:
-https://www.nyse.com/markets/hours-calendars (checked 2026-10-26).
-Other exchanges, exceptional closures and unsupported calendar years are not
-silently assigned a US session. No scores, refresh loops or provider requests.
-"""
+"""Daily-bar freshness and provider/cache provenance."""
 from datetime import date,timedelta
 import pandas as pd
-
-HOLIDAYS={
- 2026:'01-01 01-19 02-16 04-03 05-25 06-19 07-03 09-07 11-26 12-25',
- 2027:'01-01 01-18 02-15 03-26 05-31 06-18 07-05 09-06 11-25 12-24',
-}
-EARLY_CLOSE={'2026-11-27','2026-12-24','2027-11-26'}
+from modules.market_calendar import bounds
 
 
 def stamp(value):
@@ -37,8 +26,10 @@ def is_us(symbol):
 
 
 def session_day(day):
-    if day.year not in HOLIDAYS:return None
-    return day.weekday()<5 and day.strftime('%m-%d') not in HOLIDAYS[day.year].split()
+    try:
+        return bounds(day,'US') is not None
+    except ValueError:
+        return None
 
 
 def previous_session(day):
@@ -51,8 +42,8 @@ def previous_session(day):
 
 
 def close_at(day):
-    hour=13 if day.isoformat() in EARLY_CLOSE else 16
-    return pd.Timestamp(f'{day.isoformat()} {hour}:00',tz='America/New_York')
+    hours=bounds(day,'US')
+    return hours[1].tz_convert('America/New_York') if hours else None
 
 
 def classify_date(symbol,value,*,now=None,fetched_at=None):
@@ -65,8 +56,7 @@ def classify_date(symbol,value,*,now=None,fetched_at=None):
     ny=current.tz_convert('America/New_York');today=ny.date()
     eligible=session_day(today)
     if eligible is None:return {**out,'status':'US-Kalender für dieses Jahr nicht hinterlegt','severity':'info'}
-    close=close_at(today)
-    confirmed_after=pd.Timestamp(close.to_pydatetime()+timedelta(minutes=30))
+    confirmed_after=close_at(today)+pd.Timedelta(minutes=30) if eligible else None
     opened=pd.Timestamp(f'{today.isoformat()} 09:30',tz='America/New_York')
     completed=today if eligible and ny>=confirmed_after else previous_session(today)
     if completed is None:return {**out,'status':'Vorherige US-Sitzung nicht verifiziert','severity':'info'}
@@ -120,4 +110,4 @@ def render_freshness_summary(st,frame,*,now=None):
     else:st.caption('Kerzendaten · '+dates)
     with st.expander('📅 Datenstand & Abrufe',expanded=False):
         st.dataframe(table.drop(columns=['__severity','__missing_current']),hide_index=True,use_container_width=True)
-        st.caption('Abrufzeiten in Berliner Zeit. Ein Provider-Abruf garantiert keine neue Kerze oder Echtzeitkurse. Laufende Tageskerzen sind keine bestätigten Schlusskurse. US-Kalender 2026–2027; andere Börsen werden hier nicht nach US-Zeiten bewertet.')
+        st.caption('Abrufzeiten in Berliner Zeit. Ein Provider-Abruf garantiert keine neue Kerze oder Echtzeitkurse. Laufende Tageskerzen sind keine bestätigten Schlusskurse. US-Kalender XNYS, andere Börsen werden hier nicht nach US-Zeiten bewertet.')

@@ -13,7 +13,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from modules.data_freshness import close_at, session_day
+from modules.market_calendar import bounds as market_bounds
 
 NAMESPACE = "trade_watch_v1"
 MAX_ACTIVE = 10
@@ -53,21 +53,9 @@ def market_for(ticker):
 
 
 def session_bounds(day, market):
-    if market == "US":
-        if session_day(day) is not True:
-            return None
-        return (pd.Timestamp(f"{day} 09:30", tz="America/New_York").tz_convert("UTC"),
-                close_at(day).tz_convert("UTC"))
-    if market == "XETRA":
-        # Local import avoids a circular import with watch_setups.
-        from modules.chart_markets import calendar
-        schedule = calendar("XETR", day.year).schedule
-        stamp = pd.Timestamp(day)
-        if stamp not in schedule.index:
-            return None
-        row = schedule.loc[stamp]
-        return row["open"], row["close"]
-    return None
+    if market not in {"US","XETRA"}:
+        return None
+    return market_bounds(day,market)
 
 
 def in_session(timestamp, market):

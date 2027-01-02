@@ -62,18 +62,6 @@ def render_summary(st, payload, rows, now, fresh):
         st.caption('Der Scan ist historisch. Eine aktuelle Einordnung ist nicht möglich.')
         return
     data, patterns = overview(payload, rows, now, fresh)
-    xetra = [r for r in payload['preselection'] if r['ticker'].endswith('.DE')]
-    if xetra:
-        try:
-            expected = radar_scores.op.completed_day(pd.Timestamp(now), 'XETRA').isoformat()
-        except ValueError as exc:
-            st.warning(str(exc))
-        else:
-            dates = Counter((r.get('chart_patterns') or {}).get('basis_date') or 'ohne Datum' for r in xetra)
-            st.caption(f"Xetra · letzter abgeschlossener Handelstag nach Datenpuffer {expected} · "
-                       f"{dates[expected]} von {len(xetra)} mit passender Tagesbasis.")
-            if dates[expected] != len(xetra):
-                st.caption('Abweichende Tagesbasis · '+', '.join(f'{n}× {d}' for d,n in dates.most_common(5) if d!=expected))
     for col,(name,r) in zip(st.columns(2),data.items()):
         if not r['count']:
             col.write(f"⚫ **{name}** · Kein aktueller Score")

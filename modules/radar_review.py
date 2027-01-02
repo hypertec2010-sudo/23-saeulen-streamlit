@@ -78,6 +78,9 @@ def render_summary(st, payload, rows, now, fresh):
         col.caption(f"{r['count']}/{total} bewertet · höchster Score {r['top']} · ab 60 insgesamt {r['watch']} · ab 75 insgesamt {r['strong']} · davon gesperrt {r['blocked']}")
         if r['reasons']:
             col.caption('Ab 75 ohne Grün oder Violett · ' + ' · '.join(f'{n}× {reason}' for reason,n in r['reasons']))
+    from .phase_ui import headline
+    headline(st,{r['ticker']:r['phase_one'] for r in payload['preselection']
+                 if r.get('phase_one') and radar_scores.current(r,now,fresh)})
     turns = data['Kurzfrist']['turns']
     if data['Kurzfrist']['count']:
         st.write(f"🔵 Frühe Drehversuche · {len(turns)}" + (' · '+', '.join(turns[:4]) if turns else ''))

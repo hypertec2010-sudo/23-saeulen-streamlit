@@ -52,6 +52,8 @@ def view(frame, ratings, order=ORDER[0], short='Alle', swing='Alle'):
     scores=[r.get('trading',{}) if r else {} for r in records]
     for name in ts.W:
         out[name+'-Score']=[ts.label(s,name) for s in scores]
+    from .phase_one import label as phase_label
+    out['Marktsignale']=[phase_label((r or {}).get('phase',{})) for r in records]
     if order in ORDER[3:]:
         def rank(i):
             change=order.startswith('Δ')

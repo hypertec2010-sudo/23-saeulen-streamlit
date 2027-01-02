@@ -317,14 +317,16 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             storage_status = {}
         if storage_status.get("degraded") or str(storage_status.get("last_backend", "")).startswith("local"):
             st.warning("Radar aus lokalem Ersatzspeicher; dauerhafte Cloud-Speicherung nicht bestaetigt.")
-    previous_versions = {"v30.21eg":["v30.21ef"], "v30.21ef":["v30.21ee","v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ee":["v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
-    if payload is None and (profile!=COMBINED or model_version in ("v30.21ee","v30.21ef","v30.21eg")):
+    previous_versions = {"v30.21eh":["v30.21eg"], "v30.21eg":["v30.21ef"], "v30.21ef":["v30.21ee","v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ee":["v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
+    if payload is None and (profile!=COMBINED or model_version in ("v30.21ee","v30.21ef","v30.21eg","v30.21eh")):
         for version in previous_versions.get(model_version, []):
-            if profile==COMBINED and version not in ("v30.21ef","v30.21ee","v30.21ed"):continue
+            if profile==COMBINED and version not in ("v30.21eg","v30.21ef","v30.21ee","v30.21ed"):continue
             previous_key=radar.request_key(universe,style,entries,version,profile)
             payload=radar.load_snapshot(storage,previous_key)
             if payload:
-                if version=="v30.21ef":
+                if version=="v30.21eg":
+                    st.caption("Gespeicherter Scan aus v30.21eg. Neue Marktsignale entstehen beim nächsten regulären Scan.")
+                elif version=="v30.21ef":
                     st.caption("Gespeicherter Scan aus v30.21ef. Neue Kalenderregeln fließen beim nächsten regulären Scan in die Scores ein.")
                 elif any(str(t).upper().endswith(".DE") for t in entries):
                     st.info(f"Gespeicherter Scan aus {version} mit den früheren Xetra-Regeln. Einmal neu scannen, um die Tagesbasis und die Vorauswahl zu aktualisieren.")
@@ -359,6 +361,19 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
         from .radar_review import render_summary
         render_summary(st,payload,radar.view_rows(payload,now=clock(),max_scan_hours=max_age),clock(),fresh)
     section=st.radio("Radar-Ansicht",dashboard.SECTIONS,horizontal=True,key="eb_section",label_visibility="collapsed")
+    if section=="Marktsignale":
+        from . import phase_ui
+        mode=st.radio("Datenstand",["Radar-Light","Nach Vollanalyse"],index=1,horizontal=True,key="eh_stage")
+        field='phase_before' if mode=='Radar-Light' else 'phase_one'
+        now=clock()
+        items={r['ticker']:r[field] for r in payload.get('preselection',[])
+               if r.get(field) and _scores_ea.current(r,now,fresh)}
+        if not items:
+            st.info('Keine aktuellen Marktsignale für diesen Scan verfügbar.')
+        else:
+            st.caption('Beide Ansichten verwenden die gesamte prüfbare Liste. Die Vollanalyse ergänzt vorhandene Index- und Sektordaten der Finalisten. Die ursprüngliche Auswahl bleibt erhalten.')
+            phase_ui.panel(st,items,'eh_radar',expanded=True)
+        return
     if section=="Erfolgskontrolle":
         dashboard.performance(st,storage,payload)
         if payload.get("light_profile"):

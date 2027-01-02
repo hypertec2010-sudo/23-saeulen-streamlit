@@ -22136,6 +22136,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                                 <div class="v304a-trader-wide"><span class="v2842-mobile-label">Trader-Modus · Chop</span><span class="v304a-trader-value">{_trader_mode_v304} · {_chop_v304b}</span></div>
                                               </div>
                                               <div class="v2842-mobile-grid">
+                                                <div><span class="v2842-mobile-label">Marktsignale</span>{html.escape(str(_mobile_row_v2842.get("Marktsignale", "–")))}</div>
                                                 <div><span class="v2842-mobile-label">Kurzfrist-Score</span>{html.escape(str(_mobile_row_v2842.get("Kurzfrist-Score", "–")))}</div>
                                                 <div><span class="v2842-mobile-label">Swing-Score</span>{html.escape(str(_mobile_row_v2842.get("Swing-Score", "–")))}</div>
                                                 <div><span class="v2842-mobile-label">Kurzfrist</span>{html.escape(str(_mobile_row_v2842.get("Kurzfrist", "–")))}</div>
@@ -22348,7 +22349,7 @@ div[data-testid="stExpander"] div[data-testid="stButton"] > button p {
                                         "Chartsetup", "Chartsetup-Phase", "Analyse-Stop", "CRV jetzt", "CRV Entry", "CRV-Einordnung", "Freiraum", "CRV-Ziel",
                                         "Entry-Abstand", "Plan-Status", "Kerntrigger", "Status", "Harvest-Ampel",
                                     ]
-                                    _compact_cols_v3021l[2:2] = ["Kurzfrist-Score", "Swing-Score"]
+                                    _compact_cols_v3021l[2:2] = ["Kurzfrist-Score", "Swing-Score", "Marktsignale"]
                                     _compact_cols_v3021l = [c for c in _compact_cols_v3021l if c in _desktop_live_display_v304a.columns]
                                     if _compact_cols_v3021l:
                                         _desktop_live_display_v304a = _desktop_live_display_v304a[_compact_cols_v3021l].copy()

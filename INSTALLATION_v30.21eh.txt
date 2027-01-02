@@ -1,0 +1,17 @@
+CHSM v30.21eh · Marktsignale und Benchmark-Vergleich
+
+Installation auf v30.21eg
+Projekt sichern. VERSION.txt, legacy_app.py und alle zwölf enthaltenen Dateien unter modules gemeinsam einspielen. Den bestehenden Ordner modules beibehalten, andere Dateien darin bleiben erhalten. phase_one.py, phase_history.py und phase_ui.py sind neu. Die Testdatei ist optional. Bei Streamlit Cloud die Änderungen gemeinsam ins bestehende Repository übernehmen. Keine neuen Abhängigkeiten. App neu starten und den nächsten regulären Scan durchführen. Alte Scans werden nicht nachträglich bewertet.
+
+Wo finde ich die Auswertung?
+Im regulären zweistufigen Kandidatenradar unter Marktsignale zwischen Radar-Light und Nach Vollanalyse wechseln. Der reine Chartmuster-Modus bleibt separat. Im Live-Screener die Spalte Marktsignale und den Detailbereich öffnen. In der Sofortanalyse stehen die Hinweise bei den experimentellen Chancen und in der Zusammenfassung.
+
+Die Marktphase bezieht sich auf den geprüften Listenausschnitt je Markt. Mindestens acht zeitlich vergleichbare Werte sind nötig. Die Stärke an Minustagen nutzt eine passende vorhandene Referenz oder den ausgewiesenen Listendurchschnitt. Erholungsführer müssen zusätzlich über fünf Tage stärker sein, höhere Schlusstiefs bilden und über dem MA10 liegen. Das Explosionsradar markiert ungewöhnlich enge Kursspannen und zeigt mögliche Richtungen und Grenzen. Sektorrotation benötigt mindestens zwei bekannte Sektoren mit jeweils mindestens drei Titeln. Im ersten Vorscan können Sektoren noch fehlen. Eine Einzelanalyse kann passenden gespeicherten Listenkontext übernehmen. Sie leitet aus einem Einzelwert keine Marktbreite ab.
+
+Die neuen Hinweise entscheiden bei gleichem Trading-Score über die Reihenfolge in der kombinierten Vorauswahl. Maximal 15 Vollanalysen. Hauptampel, Trading-Scores und Risikobudget bleiben unverändert.
+
+Erfolgskontrolle · Marktphase, Signale und Benchmark
+Folgewerte nach 1, 3, 5, 10 und 20 Handelstagen stammen aus späteren regulären Analysen. Keine zusätzlichen Yahoo-Abfragen. Kursveränderungen ab dem ersten erfassten Schluss des Tages, abzüglich einstellbarer Modellkosten (Vorgabe 10 Basispunkte). Index oder ETF und gleichgewichtete Ausgangsliste werden vor Kosten verglichen. Die Liste muss zum identischen Enddatum vollständig sein. Fehlende Vergleiche bleiben offen. Top 5 für Kurzfrist und Swing bei mehr als fünf gültigen Scores. Die Beobachtungen können sich zeitlich überschneiden und sind keine ausgeführten Trades.
+
+Prüfung
+Lokale Regressionstests und synthetische Kursreihen. Keine Prüfung der produktiven Cloud-Installation oder der Rendite im realen Handel.

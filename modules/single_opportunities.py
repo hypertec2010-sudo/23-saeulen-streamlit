@@ -45,6 +45,8 @@ def prepare(result, score, storage, *, capture=False, now=None, live_horizon=sha
             except Exception:
                 out['warning'] = 'Gemeinsamer Scoreverlauf nicht verfügbar. Signalbeschleunigung entfällt.'
         bars, score, hits, notes = op.inspect_row(row,book,now)
+        from . import phase_one, phase_history
+        out['phase']=phase_one.evaluate([row],now,phase_one.reference(storage),single=True).get(ticker,{})
         out['trading']=ts.calculate(row,bars,hits,book.get(ts.KEY))
         out.update(score=score,profile=profile,source=row.get('source','lokal berechnet' if score is not None else 'kein vergleichbarer Analysepreis oder Score'))
         out.update(from_hits(bars,hits), hits=hits, notes=notes, unit=p['currency'], close=bars[-1]['close'])
@@ -78,6 +80,8 @@ def prepare(result, score, storage, *, capture=False, now=None, live_horizon=sha
             updated = deepcopy(book)
             updated.setdefault(live.KEY,{})
             op.record(updated,[row],now)
+            if out.get('phase'):
+                phase_history.capture(updated,[row],{ticker:out['phase']},now)
             if updated != book and (not storage.save_namespace(key,updated) or storage.degraded):
                 raise ValueError('Speicherfehler')
             out['book'] = updated
@@ -98,6 +102,11 @@ def brief(data, package, name):
             or package['ticker'].strip().upper() != data['ticker']):
         return start+'Keine gemeinsame aktuelle Tagesbasis.'
     if data.get('trading'):start+='Trading-Score '+ts.label(data['trading'],name)+' · '
+    if data.get('phase'):
+        from .phase_one import label
+        x=data['phase']
+        if x.get('phase'):start+=x['phase']+' · '
+        if label(x)!='–':start+=label(x)+' · '
     plan = data['plans'].get(name)
     if not plan:
         return start+'Kein passender Hinweis auf der geprüften Tagesbasis.'
@@ -162,6 +171,9 @@ def render(st, data):
         st.caption(f"{data['ticker']} · Tagesschluss am {data['day']} bei {fmt(data['close'])} {data['unit']} · Die Zahl neben der Priorität zählt unabhängige Signalgruppen. Keine Einstiegsfreigabe.")
         score = '–' if data['score'] is None else fmt(data['score'])+'/100'
         st.write(f"Live-Score {score} · Charttechnik · {data['profile']} · {data['source']}")
+        from . import phase_ui
+        phase_ui.detail(st,data.get('phase'))
+        phase_ui.outcomes(st,data.get('book'),'eh_single')
         ts.explain(st,data.get('trading'))
         rows = []
         for name,w in data['priorities'].items():

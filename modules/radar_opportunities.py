@@ -100,12 +100,38 @@ class LightScan:
                 light['signal_notes'] = ['Signalprüfung nicht verfügbar']
         for light in lights:
             light['weights'] = {field:weights.assess(light,field) for field in weights.FIELDS.values()}
+        from . import phase_one
+        self.known=phase_one.reference(self.storage)
+        self.source=str(self.identity[1]) if len(self.identity)>1 else 'Radar'
+        self.items=phase_one.evaluate(self.rows.values(),now,self.known,self.source)
+        for light in lights:
+            light['phase_one']=self.items.get(light['ticker'],{})
         self.original_book = deepcopy(self.book)
         self.lights = lights
         self.asof = now
         if profile == COMBINED:
             return shortlist(lights,limit)
         return sorted(lights, key=lambda item: priority(item, profile))
+
+    def enrich(self, ranked, records, finals):
+        # Reuse existing finalist metadata after selection, never fetch a comparison.
+        from . import phase_one
+        self.finals={r['ticker']:{h:r['trading'].get(h) for h in ts.W} for r in finals if r.get('trading')}
+        self.phase_rows={t:{**r,op.KEY:dict(r[op.KEY])} for t,r in self.rows.items()}
+        for t,record in records.items():
+            if t not in self.phase_rows:continue
+            extra=record.get(op.KEY,{})
+            target=self.phase_rows[t][op.KEY]
+            if extra.get('date')!=target.get('date'):continue
+            if extra.get('sector'):target['sector']=extra['sector']
+            if extra.get('bench') and not target.get('bench'):
+                target.update(index=extra.get('index'),bench=extra['bench'])
+        new=phase_one.evaluate(self.phase_rows.values(),self.asof,self.known,self.source)
+        for light in ranked:
+            light['phase_before']=self.items.get(light['ticker'],{})
+            light['phase_one']=new.get(light['ticker'],{})
+        self.before=self.items
+        self.items=new
 
     def commit(self, limit):
         if not self.key:
@@ -116,7 +142,12 @@ class LightScan:
                 return False
             weights.update(self.book, self.lights, self.rows, limit, self.asof)
             op.record(self.book, self.rows.values(), self.asof)
-            return bool(self.storage.save_namespace(key, self.book) and not self.storage.degraded)
+            from . import phase_history,phase_one
+            phase_history.capture(self.book,getattr(self,'phase_rows',self.rows).values(),self.items,
+                                  self.asof,getattr(self,'finals',{}),before=getattr(self,'before',{}))
+            saved=bool(self.storage.save_namespace(key, self.book) and not self.storage.degraded)
+            if saved:phase_one.share(self.storage,self.items,self.source)
+            return saved
         except Exception:
             return False
 

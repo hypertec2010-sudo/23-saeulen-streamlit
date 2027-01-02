@@ -42,7 +42,9 @@ def shortlist(lights, limit=CAP):
     def parts(t):
         return scores[t].get('parts',{}).get(SHORT,[])
     def classic(t):
-        return (-rows[t]['light_score'],t)
+        x=rows[t].get('phase_one',{})
+        return (-int(bool(x.get('leader'))),-int(x.get('bias')=='aufwärts'),
+                -int(x.get('flow')=='Zulegen'),-rows[t]['light_score'],t)
     chosen={}
     def take(order,reason,count=1):
         for t in order:

@@ -7,9 +7,10 @@ from . import radar_weighting as weights
 from .watch_quality import MIN_ENTRY_RR
 from . import radar_combined as mix
 from collections import Counter
+from . import phase_ui, phase_one
 
 LISTS=['Alle Chancen','⚡ Kurzfrist','📈 Swing','🚀 Größte Verbesserung','🔄 Frühe Trendwende']
-SECTIONS=['Chancen','Chartmuster','Erfolgskontrolle','Diagnose & Export']
+SECTIONS=['Chancen','Marktsignale','Chartmuster','Erfolgskontrolle','Diagnose & Export']
 WHY=['Momentum','Drehimpuls','Mehrere Signale','Chartformation','Kaufdruck','Unterstützung',
      'Aufwärtstrend','Relative Stärke','Timing und CRV']
 
@@ -132,6 +133,7 @@ def table_row(x):
     s=x['score']
     return {'Aktie':x['ticker'],'Chance':x['lamp'],'Kurzfrist':ts.label(s,'Kurzfrist'),
             'Swing':ts.label(s,'Swing'),'Warum':x['why'],
+            'Marktsignale':phase_one.label(x['light'].get('phase_one',{})) if s and not x['failed'] else '–',
             'Chartmuster':pattern_label(x['light'],x.get('fresh',True)),
             'CRV':(fmt(x['rr'])+' '+x['basis']) if s and x['rr'] is not None else '–',
             'Fokus':x['name'] if s else '–','Einordnung':x['note'],
@@ -149,6 +151,7 @@ def detail(st,x):
     if not s:return
     if f.get('name') and f['name']!=x['ticker']:st.caption(str(f['name']))
     st.write(n+' · '+x['why'])
+    if not x['failed']:phase_ui.detail(st,x['light'].get('phase_one'))
     e=x['evidence']
     if e.get('level') is not None:
         st.write(f"Auf Tagesschluss über {fmt(e['level'])} achten. Vorheriger Schluss unter {fmt(e['floor'])} verwirft den Hinweis. Widerstand {fmt(e.get('target'))}.")
@@ -229,6 +232,7 @@ def performance(st,storage,payload):
     history=book.get(ts.FULL if stage=='Vollanalyse' else ts.KEY,{})
     from .radar_review import render_check
     render_check(st,history,stage)
+    phase_ui.outcomes(st,book,'eh_radar',stage=='Vollanalyse')
     ts.outcomes(st,history,'eb_'+stage)
     st.markdown('#### Ergebnisse nach CRV')
     basis=st.radio('CRV-Basis',['Jetzt','Entry','Modell'],horizontal=True,key='eb_rr_basis') if stage=='Vollanalyse' else 'Modell'

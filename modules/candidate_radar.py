@@ -810,6 +810,7 @@ def run_two_stage_scan(*, universe, style, entries, analyze, decide, entry_packa
     if snapshot_valid(full):
         radar_scores.complete(full['rows'],records,opportunities.book,
                               full['completed_at'],opportunities.rows)
+        opportunities.enrich(ranked_light,records,full['rows'])
     full["signals_saved"] = bool(full.get("rows") and snapshot_valid(full) and opportunities.commit(len(selected)))
     return full
 

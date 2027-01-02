@@ -42,7 +42,8 @@ def evidence(result, package):
         frame=daily_frame(result['df'],package['market'])
         frame=frame.loc[frame.index.date<=pd.Timestamp(day).date()].tail(35)
         stamp=(result.get('history_metadata') or {}).get('fetched_at')
-        return dict(date=day, volumes=benchmark(frame[['Volume']].rename(columns={'Volume':'Close'}))
+        from .pie_groups import sector
+        return dict(date=day,sector=sector(result), volumes=benchmark(frame[['Volume']].rename(columns={'Volume':'Close'}))
                     if 'Volume' in frame else {}, index=result.get('benchmark_symbol') or '',
                     bench=result.get('_benchmark_dq') or {}, fetched=str(stamp or ''))
     except (KeyError,AttributeError,ValueError,TypeError):
@@ -277,7 +278,13 @@ def capture(st,storage,scope,frame,selected=None,errors=None):
         now=pd.Timestamp.now(tz='UTC')
         book=attach(st,storage,scope,book,rows,now,capture=True)
         record(book,rows,now)
+        from . import phase_one as phase, phase_history
+        items=phase.evaluate(rows,now,phase.reference(storage),str(scope[0]),single=selected is not None)
+        phase_history.capture(book,rows,items,now,partial=selected is not None)
         if not storage.save_namespace(key,book) or storage.degraded:raise ValueError('Speichern fehlgeschlagen')
+        if selected is None:
+            try:phase.share(storage,items,str(scope[0]))
+            except Exception:st.warning('Listenvergleich für die Sofortanalyse nicht gespeichert.')
     except Exception:
         st.warning('Chancenprotokoll konnte nicht sicher gespeichert werden. Scan bleibt verfügbar.')
 
@@ -390,6 +397,13 @@ def render(st,storage,scope,frame,errors=None):
         if not book.get(live.KEY):
             st.caption('Die Erfolgskontrolle nach Live-Priorität beginnt mit dem ersten neuen Scan mit prüfbaren Tagesdaten.')
     from . import trading_scores as ts
+    from . import phase_one as phase, phase_ui
+    items=phase.evaluate([r for r in frame.to_dict('records') if r.get('Ticker') in ratings],now,
+                         phase.reference(storage),str(scope[0]))
+    for t,x in items.items():ratings[t]['phase']=x
+    phase_ui.headline(st,items)
+    phase_ui.panel(st,items,'eh_live')
+    phase_ui.outcomes(st,book,'eh_live')
     ts.outcomes(st,book.get(ts.KEY),'ea_live')
     return ratings
 

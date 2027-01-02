@@ -19,6 +19,7 @@ def tags_for(x):
 def capture(book,rows,items,now,finals=None,partial=False,before=None):
     history=book.setdefault(KEY,{})
     by_ticker={}
+    full_hits={}
     refs=defaultdict(dict)
     sectors=defaultdict(dict)
     cache=book.setdefault(ei.CACHE,{})
@@ -30,6 +31,8 @@ def capture(book,rows,items,now,finals=None,partial=False,before=None):
             x=read_row(row,now)
         except (ValueError,TypeError,KeyError,IndexError,OverflowError):
             continue
+        if row.get('_simulation_ej'):
+            full_hits[x['ticker']]=row['_simulation_ej']
         x['full_setup']=['Setup · '+s for s in row.get('_full_kinds_ei',[])]
         extra=row[op.KEY]
         lamp=str(row.get('Ampel','')).strip()
@@ -87,6 +90,8 @@ def capture(book,rows,items,now,finals=None,partial=False,before=None):
                 index=INDEX.get(m,''),tags=tags,size=count,results={},benchmark={},end={},
                 scores={h:scores.get(h) for h in ts.W},
                 full=(finals or {}).get(t),full_tags=tags_for(x)+row['full_setup'] if finals and t in finals else [])
+    from . import trade_simulation
+    trade_simulation.capture(book,by_ticker,full_hits)
     live.trim(history)
     for t in list(cache):
         if t+'|'+cache[t]['day'] not in history:

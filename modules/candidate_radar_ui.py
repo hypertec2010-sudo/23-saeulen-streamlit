@@ -317,8 +317,8 @@ def render_candidate_radar(st, *, storage, scan, catalog_loader, watchlists_load
             storage_status = {}
         if storage_status.get("degraded") or str(storage_status.get("last_backend", "")).startswith("local"):
             st.warning("Radar aus lokalem Ersatzspeicher; dauerhafte Cloud-Speicherung nicht bestaetigt.")
-    previous_versions = {"v30.21ei":["v30.21eh"], "v30.21eh":["v30.21eg"], "v30.21eg":["v30.21ef"], "v30.21ef":["v30.21ee","v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ee":["v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
-    if payload is None and (profile!=COMBINED or model_version in ("v30.21ee","v30.21ef","v30.21eg","v30.21eh","v30.21ei")):
+    previous_versions = {"v30.21ej":["v30.21ei"], "v30.21ei":["v30.21eh"], "v30.21eh":["v30.21eg"], "v30.21eg":["v30.21ef"], "v30.21ef":["v30.21ee","v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ee":["v30.21ed","v30.21ec","v30.21eb","v30.21ea"], "v30.21ed":["v30.21ec","v30.21eb","v30.21ea"], "v30.21ec":["v30.21eb","v30.21ea"], "v30.21eb":["v30.21ea"]}
+    if payload is None and (profile!=COMBINED or model_version in ("v30.21ee","v30.21ef","v30.21eg","v30.21eh","v30.21ei","v30.21ej")):
         for version in previous_versions.get(model_version, []):
             if profile==COMBINED and version not in ("v30.21eg","v30.21ef","v30.21ee","v30.21ed"):continue
             previous_key=radar.request_key(universe,style,entries,version,profile)

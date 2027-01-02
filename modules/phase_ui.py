@@ -68,7 +68,8 @@ def panel(st,items,key,expanded=False):
 
 
 def outcomes(st,book,key,full=False):
-    from . import setup_twins
+    from . import setup_twins, simulation_ui
+    simulation_ui.render(st,book,key,full)
     setup_twins.render(st,book,key,full)
     with st.expander('Erfolgskontrolle · Marktphase, Signale und Benchmark'):
         history=(book or {}).get(KEY,{})

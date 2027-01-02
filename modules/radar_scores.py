@@ -26,6 +26,7 @@ def complete(items,records,book,now,fallback=None):
             row=records[ticker]
             bars,_,hits,_=op.inspect_row(row,book,now)
             score=ts.calculate(row,bars,hits,history)
+            row['_simulation_ej']=dict(hits=hits,day=bars[-1]['date'],close=bars[-1]['close'],seen=now.isoformat())
             row['_full_kinds_ei']=sorted({hit['kind'] for hit in hits})
             item['trading']=score
             ident=ticker+'|'+bars[-1]['date']

@@ -1,0 +1,29 @@
+CHSM v30.21ej · Handelssimulation und Vergleich der CRV-Regeln
+
+Installation auf v30.21ei
+Projekt sichern, VERSION.txt und alle sieben enthaltenen Dateien im bestehenden Ordner modules gemeinsam übernehmen. trade_simulation.py und simulation_ui.py sind neu. Den übrigen Ordnerinhalt beibehalten. Die Testdatei ist optional. Bei Streamlit Cloud die Änderungen gemeinsam ins bestehende Repository übernehmen. Keine neuen Abhängigkeiten. App neu starten und wie gewohnt scannen.
+
+Wo finde ich die Auswertung?
+Kandidatenradar → Erfolgskontrolle → Radar-Light oder Vollanalyse. Im Live-Screener und in der Sofortanalyse bei den experimentellen Chancen. „Handelssimulation · Strategien und CRV-Grenze 1,5R“ öffnen und „Simulation auswerten“ aktivieren. Dann Handelsstil, Börse, Signal, Haltedauer und Regeln wählen. Die Auswertung nutzt ausschließlich vorhandene Daten. Keine zusätzlichen Yahoo-Abfragen, automatischen Orders oder Änderungen an Scores, Risikobudget und Freigabegrenzen.
+
+Datengrundlage
+Je Stufe, Aktie und Signaltag zählt die erste erfasste Signalgruppe. Die Pläne verwenden die repräsentativen Kurzfrist- und Swing-Signale des Risiko-Rechners. Der Signalfilter zeigt Kombinationen, die das gewählte Signal enthalten. Der Plan bleibt der gemeinsame Plan der Gruppe. Keine nachträgliche Auswahl einzelner besser gelaufener Marken. Radar-Light und Vollanalyse bleiben getrennt. Bei regulären Folgescans können auch frühere Vollanalyse-Kandidaten mit belegten Vorscan-Kursen fortgeschrieben werden.
+Bereits gespeicherte passende Einzelsignale der Basisstufe können beim nächsten regulären Scan innerhalb der letzten 90 Tageskerzen nachgetragen werden. Voraussetzung sind ursprüngliche Marken, Erfassungszeit, unveränderte Schlusskursbasis und genügend Historie. ATR und Plan entstehen aus dem damaligen Datenstand der Kursreihe bis zum Signal. Für die Vollanalyse beginnt die gesonderte Aufzeichnung mit dieser Version. Bis zu 3.000 Signalgruppen je Verlauf, Löschung tageweise. Ein gespeicherter Stand ohne neue Kurse aktualisiert sich nicht selbst.
+
+Regeln der Long-Simulation
+• Nächste Eröffnung nach Erfassung. Eine bereits verstrichene erste Folgeeröffnung sperrt die Beobachtung.
+• Ausbruch bestätigt. Schluss über der Prüfmarke an Tag 1 bis 5, Kauf bei der nächsten Eröffnung. Ein vorheriger Schluss unter der Struktur oder ein schon erreichtes Ziel verwirft den Versuch.
+• Rücktest per Limit. Nach demselben Ausbruch ab dem Folgetag bis einschließlich Tag 6 Kauflimit an der Prüfmarke. Bessere Eröffnungen sind möglich. Eine Berührung gilt als Ausführung. Ein vorher erreichtes Ziel ohne Rücktest verwirft den Versuch.
+• Startstop an der Struktur oder im gewählten ATR-Abstand unter dem Kauf. ATR entspricht der mittleren True Range der letzten 14 abgeschlossenen Tageskerzen am Signaltag. Vorgabe 1,8 ATR.
+• Ausstieg am belegten Ziel, per Trailing oder nach Zeit. Der Startstop gilt immer. Trailing zieht den Stop am Ende jedes Tages auf den höheren Wert aus bisherigem Stop und Schluss abzüglich festem ATR-Abstand nach. Er wirkt erst am folgenden Handelstag. Bei Zeit und Trailing ist das Ziel keine Verkaufsorder. Nach 3, 5, 10 oder 20 Handelstagen einschließlich Kauftag wird spätestens zum Schluss verkauft.
+• Eröffnungslücken über ein aktives Ziel oder unter einen Stop werden zum Eröffnungskurs mit Modellkosten behandelt. Treffen Stop und Ziel innerhalb derselben Kerze zusammen, gilt bei unbekannter Reihenfolge der Stop zuerst. Nach untertägigem Limitkauf gilt das Ziel am selben Tag nur bei einem Schluss mindestens am Ziel. Tagesdaten erlauben keine genaue Rekonstruktion des Kursverlaufs. Keine Teilfüllungen, Liquiditätsprüfung oder Währungsumrechnung.
+• Vorschlag für die Kosten je Kauf und Verkauf jeweils 5 Basispunkte Gebühr, 3 Basispunkte halber Spread und 2 Basispunkte Slippage. Limits werden nicht schlechter als zum Limit ausgeführt. Die Werte sind einstellbare Modellannahmen. Ein Basispunkt entspricht 0,01 Prozent. Netto R bezieht den Gewinn nach Kosten auf Kauf minus Startstop, sofern positiv.
+
+So liest du den Vergleich
+Plan-CRV = (Ziel minus Prüfmarke) / (Prüfmarke minus Plan-Stop). Beim ATR-Stop gilt vor dem Kauf der ATR-Abstand zur Prüfmarke. Alle Filter vergleichen ungerundete, vorab belegte Plan-CRVs. Die tatsächliche Eröffnung kann das CRV verändern. „CRV bei Kauf“ dient der nachträglichen Diagnose.
+Die Zeilen ohne Grenze, ab 1,0R, ab 1,5R und ab 2,0R verwenden dieselbe Grundgesamtheit mit bekanntem CRV. Unter 1,5R zeigt die ausgeschlossenen Fälle. Pläne ohne Ziel fehlen in diesem Vergleich, können aber bei Zeit und Trailing ohne CRV-Filter mitlaufen.
+„Je Ausgangssignal“ teilt die Summe der Netto-Prozentrenditen durch die Anzahl aller vergleichbaren Signale. Ausgefilterte oder nicht ausgelöste Versuche tragen null bei. „Ø Trade“ zählt ausschließlich Ausführungen. Der Effekt 1,5R entspricht der Differenz je Ausgangssignal mit und ohne Filter. Positiv bedeutet, dass der Filter in dieser Stichprobe das Ergebnis verbessert hat. Negativ bedeutet entgangenen Nettoertrag. Vergleiche auch die Zahl der Trades und die Ergebnisse je Markt und Handelsstil.
+Als reif gelten erst vollständige Zeiträume von fünf Wartetagen plus gewählter Haltedauer, auch bei frühem Ausstieg. Im Einzelfall sind Zwischenstände früher sichtbar. Fehlende, verspätete oder geänderte Daten können die Auswertung sperren. Die 18 Kombinationen nutzen je nach Zielverfügbarkeit unterschiedlich viele Fälle. Mehrere Beobachtungen können sich zeitlich überschneiden. Der Vergleich ist keine Depotentwicklung und kein Beleg für künftige Profitabilität. Die bisherige operative 1,5R-Grenze bleibt unverändert.
+
+Prüfung
+Lokale Tests mit synthetischen Kursen und simulierten Datenquellen. Keine Auswertung produktiver Nutzerdaten und keine Installation in der Cloud. Testprotokoll und Prüfsummen liegen bei.

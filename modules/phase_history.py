@@ -2,6 +2,7 @@
 from collections import defaultdict
 from statistics import mean,median
 from . import opportunities as op, trading_scores as ts, live_priorities as live
+from . import setup_twins as ei
 from .phase_one import KEY,INDEX,MIN_LIST,read_row
 
 
@@ -19,11 +20,24 @@ def capture(book,rows,items,now,finals=None,partial=False,before=None):
     history=book.setdefault(KEY,{})
     by_ticker={}
     refs=defaultdict(dict)
+    sectors=defaultdict(dict)
+    cache=book.setdefault(ei.CACHE,{})
+    kinds=defaultdict(set)
+    for event in book.get('events',{}).values():
+        kinds[event['ticker'],event['day']].add(event['kind'])
     for row in rows:
         try:
             x=read_row(row,now)
         except (ValueError,TypeError,KeyError,IndexError,OverflowError):
             continue
+        x['full_setup']=['Setup · '+s for s in row.get('_full_kinds_ei',[])]
+        extra=row[op.KEY]
+        lamp=str(row.get('Ampel','')).strip()
+        x['green']=lamp.startswith('🟢') if lamp.startswith(('🟢','🟡','⚪','🔴')) else None
+        name=extra.get('etf')
+        if x['market']=='US' and name in ('XLK','XLF','XLV','XLY','XLP','XLI','XLE','XLB','XLRE','XLU','XLC'):
+            x['etf']=name
+            sectors[name].update(extra.get('etf_closes') or {})
         by_ticker[x['ticker']]=x
         if x['idx']:
             refs[x['market']].update(x['bench'])
@@ -42,7 +56,13 @@ def capture(book,rows,items,now,finals=None,partial=False,before=None):
             if e.get('error'):continue
             start=dates.index(e['day'])
             for n in e['results']:
+                if start+int(n)>=len(dates):continue
                 end=dates[start+int(n)]
+                if e.get('etf'):
+                    prices=sectors.get(e['etf'],{})
+                    s,z=op.num(prices.get(e['day'])),op.num(prices.get(end))
+                    if s and s>0 and z and z>0:
+                        e.setdefault('sector_returns',{}).setdefault(n,100*(z/s-1))
                 e['end'][n]=end
                 a,b=op.num(index.get(e['day'])),op.num(index.get(end))
                 if a and a>0 and b and b>0 and e['index']==INDEX.get(x['market']):
@@ -56,13 +76,21 @@ def capture(book,rows,items,now,finals=None,partial=False,before=None):
             ident=t+'|'+day
             if ident in history:continue
             x=items[t]
-            tags=tags_for((before or {}).get(t,x))
+            extra_tags=['Setup · '+s for s in sorted(kinds[t,day])]
+            tags=tags_for((before or {}).get(t,x))+extra_tags
+            row=by_ticker[t]
+            vector,similar=ei.chart(row)
+            cache[t]=dict(day=day,matches=similar)
             scores=book.get(ts.KEY,{}).get(ident,{})
             history[ident]=dict(ticker=t,day=day,market=m,close=x['close'],seen=now.isoformat(),
+                vector=vector,green=row['green'],etf=row.get('etf',''),
                 index=INDEX.get(m,''),tags=tags,size=count,results={},benchmark={},end={},
                 scores={h:scores.get(h) for h in ts.W},
-                full=(finals or {}).get(t),full_tags=tags_for(x) if finals and t in finals else [])
+                full=(finals or {}).get(t),full_tags=tags_for(x)+row['full_setup'] if finals and t in finals else [])
     live.trim(history)
+    for t in list(cache):
+        if t+'|'+cache[t]['day'] not in history:
+            del cache[t]
 
 
 def report(history,n,cost,full=False):

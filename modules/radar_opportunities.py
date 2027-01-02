@@ -123,6 +123,9 @@ class LightScan:
             extra=record.get(op.KEY,{})
             target=self.phase_rows[t][op.KEY]
             if extra.get('date')!=target.get('date'):continue
+            self.phase_rows[t]['_full_kinds_ei']=record.get('_full_kinds_ei',[])
+            if extra.get('etf_closes'):
+                target.update(etf=extra.get('etf'),etf_closes=extra['etf_closes'])
             if extra.get('sector'):target['sector']=extra['sector']
             if extra.get('bench') and not target.get('bench'):
                 target.update(index=extra.get('index'),bench=extra['bench'])

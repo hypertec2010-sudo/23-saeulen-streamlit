@@ -1,0 +1,26 @@
+CHSM v30.21ei · Historische Zwillinge, Benchmarks und Erwartungswerte
+
+Installation auf v30.21eh
+Projekt sichern. VERSION.txt, legacy_app.py und alle acht enthaltenen Dateien unter modules gemeinsam übernehmen. Den vorhandenen Ordner modules behalten. setup_twins.py ist neu. Die Testdatei ist optional. Bei Streamlit Cloud die Änderungen gemeinsam ins bestehende Repository übernehmen. Keine neuen Abhängigkeiten. App neu starten. Die nächsten regulären Scans liefern die neuen Merkmale. Keine zusätzlichen Yahoo-Abfragen und keine automatische Aktualisierung. Hauptampel, Trading-Scores, Vorauswahl und Risikobudget bleiben unverändert.
+
+Bedienung
+Im zweistufigen Kandidatenradar unter Erfolgskontrolle zwischen Radar-Light und Vollanalyse wählen. Im Live-Screener und in der Sofortanalyse den Bereich der experimentellen Chancen öffnen. Unter „Setup-Zwillinge · Erwartungswert und Benchmark-Vergleich“ den Zeitraum und die Kosten wählen. Beide Auswertungen haben eigene Schalter. Maßgeblich ist der angezeigte letzte gespeicherte Stand im jeweiligen Verlauf. Ältere Scans können für Renditen verwendet werden, fehlende historische Merkmale werden nicht erfunden. Der reine Chartmuster-Scan bleibt separat.
+
+Historische Zwillinge
+• Chartvergleich ab dem ersten gespeicherten neuen Scan. Bis zu zehn frühere Situationen derselben Aktie aus bis zu 180 vorhandenen Tageskerzen. Keine zurückgerechneten Trading-Scores.
+• Protokollierte Setup-Zwillinge nutzen bis zu 20 passende Beobachtungen aus demselben Verlauf und Markt. Gleiche erfasste Marktphase (oder beidseits offen), mindestens ein gemeinsamer Hinweis und höchstens 10 Punkte Scoreabstand im gewählten Horizont. Nach dem Update müssen zunächst Folgetage zusammenkommen.
+• Verglichen werden Änderungen über 5 und 20 Handelstage, Abstand zum MA20, durchschnittliche relative Tageshöhe, Lage in der 20-Tage-Spanne und, wenn beidseitig verfügbar, das Verhältnis von 5- zu 20-Tage-Volumen. Skalen 4, 9, 4 und 1,5 Prozentpunkte, 0,30 und 0,50. Mittlere normierte Abweichung höchstens 0,75, je Merkmal höchstens 2. Beim protokollierten Vergleich erhöht der absolute Scoreabstand geteilt durch 20 die Sortierdistanz. Diese experimentellen Grenzen sind keine geschätzten Wahrscheinlichkeiten.
+• Die Auswahl berücksichtigt keine späteren Renditen. Nur vor dem Bezugsdatum beendete Folgefenster zählen, pro Aktie ohne zeitliche Überschneidung innerhalb der jeweiligen Auswahl. Beide Vergleichsarten können dieselben Fälle enthalten.
+
+Erwartungswerte und Referenzen
+Je Fall gilt Schlusskurs am Ende geteilt durch Schlusskurs am Beobachtungstag minus eins. Vom Prozentwert werden die gewählten Gesamtkosten in Basispunkten geteilt durch 100 abgezogen. Standard 10 Basispunkte. Mittelwert einschließlich Nullfällen, Median, Anteil positiver Ergebnisse und durchschnittlicher Gewinn bzw. Verlust. Weniger als 30 Fälle werden als klein markiert. Auch größere Stichproben können voneinander abhängen. Getrennte Gruppen nach Markt, Signal, Scorebereich und Top 5. Der Einzelbeobachtungsdurchschnitt gewichtet jede Beobachtung gleich. Die bisherige Top-5-Auswertung gewichtet vollständige Starttage gleich.
+
+Verglichen wird netto gegen Bruttoreferenzen mit denselben Anfangs- und Enddaten. Angezeigt werden die mittlere Abweichung in Prozentpunkten und die Zahl der Paare je Referenz.
+• Lokaler Index oder ETF aus bereits vorhandenen Kursen.
+• US-Sektor-ETF bei belegter Zuordnung und verfügbaren Kursen. Im Radar können diese erst durch eine reguläre Vollanalyse vorliegen.
+• Halten entspricht der gleichgewichteten gültigen Ausgangsliste ohne Umschichtung über den gewählten Zeitraum. Kein seit Installation fortgeschriebenes Depot.
+• Grün umfasst die anfänglich grünen Werte einer vollständig dokumentierten Hauptampel-Liste im Live-Screener. Die Radar-Ampel wird dafür nicht umgedeutet.
+Beide Listenvergleiche benötigen mindestens acht Werte je Markt und vollständige Folgekurse. Unvollständige Paare bleiben offen. Die Sofortanalyse hat keine eigene Vergleichsliste.
+
+Grenzen
+Die Kursergebnisse sind historische Beobachtungen ab dem Schluss am Signaltag. Dieser Kurs war bei Beobachtung möglicherweise nicht mehr handelbar. Keine Simulation von Orderausführung, Stopps oder Positionsgrößen. Keine Aussage über künftige Profitabilität. Tests lokal mit synthetischen und simulierten Daten, ohne produktive Cloud-Installation.

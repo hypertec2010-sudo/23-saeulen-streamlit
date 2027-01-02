@@ -2441,6 +2441,7 @@ def _legacy_analyze_stock_impl(
         "market_fomo_pkg": market_fomo_pkg,
         "fomo_smart_money_pkg": fomo_smart_money_pkg,
         "_benchmark_dq": _benchmark_dq(benchmark_df),
+        "_sector_ei": (sector_ctx or {}).get("sector_closes_ei", {}),
         "benchmark_symbol": benchmark_symbol,
         "benchmark_label": benchmark_label,
         "price": price,

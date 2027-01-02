@@ -45,6 +45,7 @@ def evidence(result, package):
         from .pie_groups import sector
         return dict(date=day,sector=sector(result), volumes=benchmark(frame[['Volume']].rename(columns={'Volume':'Close'}))
                     if 'Volume' in frame else {}, index=result.get('benchmark_symbol') or '',
+                    etf=result.get('sector_etf_symbol') or '', etf_closes=result.get('_sector_ei') or {},
                     bench=result.get('_benchmark_dq') or {}, fetched=str(stamp or ''))
     except (KeyError,AttributeError,ValueError,TypeError):
         return {}

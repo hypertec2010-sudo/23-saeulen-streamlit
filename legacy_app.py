@@ -11177,7 +11177,9 @@ def load_sector_context(symbol):
         ma50 = close.rolling(50).mean()
         ma200 = close.rolling(200).mean()
         sector_rsi_series = rsi14(close)
+        from modules.opportunities import benchmark as sector_closes
         return {
+            "sector_closes_ei": sector_closes(df),
             "symbol": symbol,
             "price": float(close.iloc[-1]) if pd.notna(close.iloc[-1]) else np.nan,
             "ma50": float(ma50.iloc[-1]) if pd.notna(ma50.iloc[-1]) else np.nan,
